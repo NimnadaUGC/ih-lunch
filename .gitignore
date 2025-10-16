@@ -1,0 +1,102 @@
+# -----------------------------
+# ih-lunch project .gitignore
+# Tailored for: Vite (apps/web), Firebase functions, Node, macOS, editors
+# Adjust as needed for files you want tracked (e.g. package-lock.json is typically committed)
+# -----------------------------
+
+# macOS
+.DS_Store
+
+# Thumbnails
+Thumbs.db
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp/
+.pnp.js
+
+# pnpm
+.pnpm-store/
+.pnpm-debug.log
+
+# Vite / build output
+/dist/
+/build/
+/.vite/
+/.vite-deps/
+
+# apps/web specific
+/apps/web/node_modules/
+/apps/web/dist/
+
+# Functions (build output & local config)
+/functions/node_modules/
+/functions/lib/
+/functions/.runtimeconfig.json
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# Coverage and test output
+/coverage/
+/nyc_output/
+/.vitest/
+
+# Firebase export artifacts and emulator snapshots
+firebase-export*/
+firebase-export*/**
+firebase-export-*/
+firestore_export/
+auth_export/
+emulator-data/
+
+# Firebase local and debug files
+.firebase/
+firebase-debug.log
+
+# Environment variables & secrets
+.env
+.env.*.local
+.env.local
+.env.production
+*.secret
+*.key
+serviceAccountKey.json
+google-service-account.json
+
+# IDEs / editors
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# OS generated files
+ehthumbs.db
+Icon?
+
+# Certificates, keys
+*.pem
+*.p12
+*.cer
+*.crt
+
+# Optional: ignore lockfiles if you prefer not to commit them (commented out by default)
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+# Misc
+.cache/
+dist-*/
+/.cache/
+
+# If you need to keep any of the above committed (for builds or deployments), remove the pattern
+# or create a more specific allow-list entry above.

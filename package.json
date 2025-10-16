@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "firebase": "^12.2.1"
+  },
+  "scripts": {
+    "emulators:start": "firebase emulators:start --import ./.emulator-data --export-on-exit ./.emulator-data",
+    "emulators:start:functions": "firebase emulators:start --only functions --import ./.emulator-data --export-on-exit ./.emulator-data",
+    "emulators:start:full": "firebase emulators:start --only functions,firestore,auth,pubsub,hosting --import ./.emulator-data --export-on-exit ./.emulator-data",
+    "seed:emulator": "node scripts/seed-emulator.js",
+    "seed:emulator:prod": "node scripts/seed-emulator-prod.js",
+    "export:prod": "node scripts/export-prod.js",
+    "import:emu": "node scripts/import-to-emulator.js",
+  "clone:prod->emu": "npm run export:prod && GOOGLE_CLOUD_PROJECT=ideahub-lunch FIRESTORE_EMULATOR_HOST=localhost:8082 npm run import:emu"
+  },
+  "devDependencies": {
+    "firebase-admin": "^12.5.0"
+  }
+}

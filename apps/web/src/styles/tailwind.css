@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom layer for reusable app classes */
+@layer components {
+	.app-container { @apply w-full max-w-screen-md mx-auto px-4; }
+	.card { @apply bg-white rounded-xl shadow-card border border-slate-200; }
+	.tap { @apply active:scale-[0.97] transition-all duration-150; }
+	.bottom-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem); }
+  .header-blur { @apply bg-white/85 backdrop-blur supports-[backdrop-filter]:bg-white/70; }
+  .gradient-hero { background-image: theme('backgroundImage.radial-fade'); }
+}
+
+@layer utilities {
+	.animate-fade-in { animation: fade 0.22s ease both; }
+	.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+	.custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+	.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .ring-focus { @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2; }
+}
+
+@keyframes fade { from { opacity:0; transform:translateY(4px);} to { opacity:1; transform:translateY(0);} }
+
+html { -webkit-tap-highlight-color: transparent; }
+body { background-color: #f8fafc; }

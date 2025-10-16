@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isIdeahub() { return request.auth != null && request.auth.token.email.matches('.*@ideahub.lk$'); }
+    function ownerEmail() { return get(/databases/$(database)/documents/settings/global).data.ownerEmail; }
+    function isOwner() { return isIdeahub() && lower(request.auth.token.email) == lower(ownerEmail()); }
+    function requesterRole() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) ?
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : 'user';
+    }
+    function hasRole(r) { return isIdeahub() && requesterRole() == r; }
+
+  match /users/{uid} {
+      allow read: if isIdeahub();
+      // Allow user to create/update their own profile, but:
+      // - They cannot change 'role' unless:
+      //   a) Admin is writing, or
+      //   b) It's the first create AND the user is the configured owner setting role to 'admin'.
+      allow create: if request.auth.uid == uid && isIdeahub() && (
+        // Bootstrap path A: settings/global doesn't exist yet -> allow self-assign admin exactly once
+        (!exists(/databases/$(database)/documents/settings/global) && request.resource.data.role == 'admin') ||
+        // Bootstrap path B: ownerEmail is set and requester is the owner
+        (exists(/databases/$(database)/documents/settings/global) && isOwner() && request.resource.data.role == 'admin') ||
+        // Otherwise: role must be absent or 'user'
+        !('role' in request.resource.data) || request.resource.data.role == 'user'
+      );
+      allow update: if request.auth.uid == uid && isIdeahub() && (
+        // User can update anything except changing role value
+        request.resource.data.role == resource.data.role
+      ) || hasRole('admin');
+    }
+
+    match /settings/{doc} {
+      allow read: if isIdeahub();
+      // Allow creating 'global' settings once by any ideahub user to bootstrap ownerEmail
+      allow create: if isIdeahub() && doc == 'global' && !exists(/databases/$(database)/documents/settings/global) && lower(request.resource.data.ownerEmail) == lower(request.auth.token.email);
+  allow update, delete: if hasRole('admin') || isOwner();
+    }
+
+    match /shops/{shopId} {
+      allow read: if isIdeahub();
+  // Owners can write even if their user doc role hasn't been set yet
+  allow write: if hasRole('admin') || isOwner();
+    }
+
+    match /polls/{pollId} {
+      allow read: if isIdeahub();
+      allow write: if hasRole('manager') || hasRole('admin');
+
+      match /votes/{uid} {
+        allow read: if isIdeahub();
+  function pollDoc() { return get(/databases/$(database)/documents/polls/$(pollId)); }
+  function pollStateOpen() { return pollDoc().data.state in ['open','closing_soon']; }
+  function withinCloseTime() { return request.time.toMillis() < pollDoc().data.closeAt; }
+  function paymentsLocked() { return ('paymentsFinalized' in pollDoc().data) && pollDoc().data.paymentsFinalized == true; }
+  allow create: if request.auth.uid == uid && pollStateOpen() && withinCloseTime() && !paymentsLocked();
+  allow update: if (request.auth.uid == uid && pollStateOpen() && withinCloseTime() && !paymentsLocked()) || (hasRole('manager') && !paymentsLocked());
+  allow delete: if (request.auth.uid == uid && pollStateOpen() && withinCloseTime() && !paymentsLocked()) || (hasRole('manager') && !paymentsLocked());
+      }
+      // Payments: managers/admins record who has paid. Regular users should not write here directly.
+      match /payments/{uid} {
+        function pollDoc() { return get(/databases/$(database)/documents/polls/$(pollId)); }
+        // Treat payments as locked only if the field exists and is true. Missing field => still open.
+        function paymentsLocked() { return ('paymentsFinalized' in pollDoc().data) && pollDoc().data.paymentsFinalized == true; }
+        allow read: if isIdeahub();
+        // Disallow modifications once payments are finalized to lock the day (frontend already hides buttons)
+        allow create, update, delete: if (hasRole('manager') || hasRole('admin')) && !paymentsLocked();
+      }
+    }
+
+    match /funds/{date} { allow read: if isIdeahub(); allow write: if hasRole('manager') || hasRole('admin'); }
+    match /fund_ledger/{id} { allow read: if isIdeahub(); allow create: if hasRole('manager') || hasRole('admin'); }
+  }
+}
