@@ -30,11 +30,11 @@ export const AdminSettings: React.FC = () => {
     setMsg('Settings saved');
     window.setTimeout(()=> setMsg(''), 2000);
   };
-  if (loading) return <p className="text-sm">Loading settings…</p>;
+  if (loading) return <p className="text-sm text-slate-200/80">Loading settings…</p>;
   const isDirty = JSON.stringify(data||{}) !== JSON.stringify(initial||{});
   return (
-    <div className="space-y-4 mt-6 max-w-2xl">
-      <h3 className="font-semibold text-lg tracking-tight flex items-center gap-2"><SettingsIcon className="h-5 w-5"/> Global Settings</h3>
+    <div className="glass-panel glass-tone-slate p-5 space-y-5 mt-6 max-w-2xl">
+      <h3 className="font-semibold text-lg tracking-tight flex items-center gap-2 text-white"><SettingsIcon className="h-5 w-5"/> Global Settings</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label={<span className="inline-flex items-center gap-1"><AlarmClock className="h-4 w-4"/> Poll Open Time (HH:MM)</span>}>
           <Input value={data.pollOpenTime||''} onChange={e=>setData({...data, pollOpenTime:e.target.value})} placeholder="08:30" />
@@ -53,7 +53,7 @@ export const AdminSettings: React.FC = () => {
               <button key={d} type="button" onClick={()=>{
                 const next = active ? list.filter((x:string)=>x!==val) : [...list, val];
                 setData({...data, pollDaysOfWeek: next});
-              }} className={`px-3 py-1 rounded-full text-[12px] ${active? 'bg-emerald-600 text-white':'bg-slate-100 text-slate-700'}`}>{d}</button>
+              }} className={`glass-chip text-[12px] ${active? 'glass-chip-on-dark border-emerald-300/60 text-emerald-100 bg-emerald-500/20':'glass-chip-on-dark border-white/25 text-slate-200/80 bg-white/10'}`}>{d}</button>
             );
           })}
         </div>
@@ -97,9 +97,9 @@ export const AdminSettings: React.FC = () => {
       </Field>
       <div className="flex gap-2 items-center">
         <Button onClick={save} size="sm" disabled={!isDirty}>Save</Button>
-        {msg && <span className="text-[11px] text-emerald-700">{msg}</span>}
+        {msg && <span className="glass-chip glass-chip-on-dark text-[11px] border-emerald-300/60 text-emerald-100 bg-emerald-500/20">{msg}</span>}
       </div>
-      <p className="text-[11px] text-slate-400">Server timezone assumed: IST (UTC+5:30).</p>
+      <p className="text-[11px] text-slate-200/70">Server timezone assumed: IST (UTC+5:30).</p>
     </div>
   );
 };

@@ -25,8 +25,12 @@ export const Timeline: React.FC<{ state?: string; openTime?: number; closeTime?:
       stages = ORDER.slice(start, start + 3);
     }
   }
-  const Icon = (s: string, active: boolean) => {
-    const cn = active ? 'text-emerald-600' : 'text-slate-400';
+  const Icon = (s: string, isCurrent: boolean, done: boolean) => {
+    const cn = isCurrent
+      ? 'text-emerald-300 drop-shadow'
+      : done
+        ? 'text-emerald-200/80'
+        : 'text-slate-300/70';
     switch (s) {
       case 'open': return <CircleDot className={`h-5 w-5 ${cn}`} />;
       case 'closing_soon': return <Clock3 className={`h-5 w-5 ${cn}`} />;
@@ -47,44 +51,44 @@ export const Timeline: React.FC<{ state?: string; openTime?: number; closeTime?:
           const isCurrent = idx === globalIndex;
           const done = idx > globalIndex;
           const labelClass = isCurrent
-            ? 'text-emerald-800 font-semibold'
-            : (done ? 'text-emerald-600' : 'text-slate-600');
+            ? 'text-white font-semibold'
+            : (done ? 'text-emerald-200/80' : 'text-slate-300/70');
           const iconWrap = isCurrent
-            ? 'bg-emerald-50 ring-emerald-300 shadow-sm'
-            : (done ? 'bg-emerald-50 ring-emerald-200' : 'bg-slate-50 ring-slate-200');
+            ? 'bg-gradient-to-br from-emerald-400/40 to-emerald-500/25 ring-emerald-300/70 shadow-[0_14px_28px_-18px_rgba(16,185,129,0.6)]'
+            : (done ? 'bg-emerald-500/15 ring-emerald-300/50' : 'bg-white/10 ring-white/15 backdrop-blur-sm');
           return (
             <li key={s} className="flex items-center gap-4">
               <div className={`inline-flex items-center gap-4 ${labelClass}`}>
                 <span className={`inline-flex shrink-0 items-center justify-center h-6 w-6 rounded-full ring-2 ${iconWrap} ${isCurrent? 'scale-110' : ''}`}>
-                  {Icon(s, isCurrent || done)}
+                  {Icon(s, isCurrent, done)}
                 </span>
-                <span className={`leading-tight ${isCurrent ? 'bg-emerald-50 ring-1 ring-emerald-200 rounded px-2 py-0.5' : ''}`}>{LABEL[s]}</span>
+                <span className={`leading-tight ${isCurrent ? 'bg-emerald-500/20 border border-emerald-300/40 rounded-full px-2 py-0.5 text-emerald-100' : ''}`}>{LABEL[s]}</span>
               </div>
-              {i<stages.length-1 && <span className={`w-8 h-px ${done? 'bg-emerald-300':'bg-slate-300'}`}></span>}
+              {i<stages.length-1 && <span className={`w-8 h-px ${done? 'bg-emerald-300/60':'bg-white/18'}`}></span>}
             </li>
           );
         })}
       </ol>
 
       {/* Vertical/multi-line stepper on small screens */}
-  <ol className="sm:hidden relative border-s-2 border-slate-200 pl-6 space-y-6 text-[12px]">
+      <ol className="sm:hidden relative border-s-2 border-white/15 pl-6 space-y-6 text-[12px]">
         {stages.map((s) => {
           const globalIndex = ORDER.indexOf(s);
           const isCurrent = idx === globalIndex;
           const done = idx > globalIndex;
           const labelClass = isCurrent
-            ? 'text-emerald-800 font-semibold'
-            : (done ? 'text-emerald-600' : 'text-slate-600');
+            ? 'text-white font-semibold'
+            : (done ? 'text-emerald-200/80' : 'text-slate-300/70');
           const iconWrap = isCurrent
-            ? 'bg-emerald-50 ring-emerald-300 shadow-sm'
-            : (done ? 'bg-emerald-50 ring-emerald-200' : 'bg-slate-50 ring-slate-200');
+            ? 'bg-gradient-to-br from-emerald-400/40 to-emerald-500/25 ring-emerald-300/70 shadow-[0_14px_28px_-18px_rgba(16,185,129,0.6)]'
+            : (done ? 'bg-emerald-500/15 ring-emerald-300/50' : 'bg-white/10 ring-white/15 backdrop-blur-sm');
           return (
-    <li key={s} className="relative flex items-center gap-5">
-      <span className={`absolute -start-[18px] top-1/2 -translate-y-1/2 bg-white rounded-full h-7 w-7 grid place-items-center ring-2 ${iconWrap} ${isCurrent? 'scale-110' : ''}`}>
-                {Icon(s, isCurrent || done)}
+            <li key={s} className="relative flex items-center gap-5">
+              <span className={`absolute -start-[18px] top-1/2 -translate-y-1/2 rounded-full h-7 w-7 grid place-items-center ring-2 ${iconWrap} ${isCurrent? 'scale-110' : ''}`}>
+                {Icon(s, isCurrent, done)}
               </span>
-      <div className={`ps-6 leading-5 ${labelClass}`}>
-                <span className={`${isCurrent ? 'bg-emerald-50 ring-1 ring-emerald-200 px-2 py-0.5 rounded' : ''}`}>{LABEL[s]}</span>
+              <div className={`ps-6 leading-5 ${labelClass}`}>
+                <span className={`${isCurrent ? 'bg-emerald-500/20 border border-emerald-300/40 px-2 py-0.5 rounded-full text-emerald-100' : ''}`}>{LABEL[s]}</span>
               </div>
             </li>
           );
@@ -92,7 +96,7 @@ export const Timeline: React.FC<{ state?: string; openTime?: number; closeTime?:
       </ol>
 
       {!compact && (openTime || closeTime) && (
-        <div className="mt-4 text-[11px] text-slate-500">
+        <div className="mt-4 text-[11px] text-slate-300/70">
           {openTime && <span>Open: {new Date(openTime).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</span>}
           {openTime && closeTime && <span> · </span>}
           {closeTime && <span>Close: {new Date(closeTime).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</span>}

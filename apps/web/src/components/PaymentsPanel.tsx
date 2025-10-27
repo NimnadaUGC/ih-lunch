@@ -3,6 +3,7 @@ import { auth, db } from '../lib/firebase';
 import { collection, doc, getDocs, setDoc, deleteDoc, getDoc, onSnapshot, query, where, updateDoc } from 'firebase/firestore';
 import { Card, CardHeader } from './ui/Card';
 import { Button } from './ui/Button';
+import Input from './ui/Input';
 import { httpsCallable } from 'firebase/functions';
 import { functionsClient } from '../lib/firebase';
 import { CheckCircle2, Wallet, Lock, Search, Filter } from 'lucide-react';
@@ -228,9 +229,9 @@ export const PaymentsPanel: React.FC<{ pollId:string; shopId?:string }> = ({ pol
   return (
     <>
       {/* Header with Title */}
-      <div className="mt-6">
-        <h3 className="text-lg font-semibold text-slate-800">Payments</h3>
-        <p className="text-xs text-slate-500 mt-1">
+      <div className="glass-panel glass-tone-sky p-5 space-y-1">
+        <h3 className="text-lg font-semibold text-white drop-shadow">Payments</h3>
+        <p className="text-xs text-slate-200/80">
           {loading ? 'Loading…' : allRows.length === 0 ? 'No voters yet.' : `${allRows.length} participant${allRows.length !== 1 ? 's' : ''}`}
         </p>
       </div>
@@ -238,22 +239,19 @@ export const PaymentsPanel: React.FC<{ pollId:string; shopId?:string }> = ({ pol
       {!loading && allRows.length > 0 && (!paymentsFinalized || needsRefinalize) && (
         <>
           {/* Search and Filter Bar */}
-          <div className="mt-4 space-y-3">
+          <div className="glass-panel-soft glass-tone-slate px-4 py-4 mt-4 space-y-4">
             {/* Search Input */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search by name or email..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-              />
-            </div>
+            <Input
+              left={<Search className="h-4 w-4 text-slate-200/80" />}
+              placeholder="Search by name or email..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="text-sm"
+            />
 
             {/* Status Filter Tabs */}
             <div className="flex items-center gap-3">
-              <Filter className="h-4 w-4 text-slate-500" />
+              <Filter className="h-4 w-4 text-slate-300/70" />
               <Segmented
                 value={statusFilter}
                 onChange={(v) => setStatusFilter(v as any)}
@@ -269,11 +267,11 @@ export const PaymentsPanel: React.FC<{ pollId:string; shopId?:string }> = ({ pol
           {/* Payment Cards */}
           <div className="mt-4 space-y-3">
             {rows.length === 0 ? (
-              <Card className="p-6 text-center">
-                <p className="text-sm text-slate-500">No results found</p>
+              <Card className="p-6 text-center glass-tone-slate">
+                <p className="text-sm text-slate-200/80">No results found</p>
                 <button
                   onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}
-                  className="mt-2 text-xs text-emerald-600 hover:text-emerald-700 underline"
+                  className="mt-2 text-xs text-emerald-200 hover:text-emerald-100 underline"
                 >
                   Clear filters
                 </button>
@@ -286,26 +284,29 @@ export const PaymentsPanel: React.FC<{ pollId:string; shopId?:string }> = ({ pol
                 const delta = paid && paidRec ? (amount - Number(paidRec.amount || 0)) : 0;
 
                 return (
-                  <Card key={r.uid} className={`p-2.5 ${paid ? 'bg-emerald-50 border-emerald-200' : 'bg-white'}`}>
+                  <Card
+                    key={r.uid}
+                    className={`p-3 ${paid ? 'glass-tone-emerald border-emerald-400/40' : 'glass-tone-slate border-white/15'} text-slate-200/90`}
+                  >
                     {/* Top Row: Name + Status */}
-                    <div className="flex items-start justify-between gap-2 mb-1">
+                    <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-[13px] text-slate-800 truncate leading-tight">
+                        <p className="font-medium text-[13px] text-white truncate leading-tight">
                           {r.displayName || r.email || 'Unknown'}
                         </p>
-                        <p className="text-[11px] text-slate-500 truncate leading-tight mt-0.5">{r.email || r.uid}</p>
+                        <p className="text-[11px] text-slate-200/70 truncate leading-tight mt-0.5">{r.email || r.uid}</p>
                       </div>
                       {/* Compact Status Badge */}
                       {paid ? (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-emerald-600 text-white shrink-0">
+                        <span className="glass-chip glass-chip-on-dark text-[9px] px-2 py-0.5 shrink-0 border-emerald-300/60 bg-emerald-500/25 text-emerald-100">
                           Paid
                         </span>
                       ) : r.choice === 'brought' ? (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-blue-100 text-blue-700 shrink-0">
+                        <span className="glass-chip glass-chip-on-dark text-[9px] px-2 py-0.5 shrink-0 border-sky-300/60 bg-sky-500/20 text-sky-100">
                           Brought
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-amber-100 text-amber-700 shrink-0">
+                        <span className="glass-chip glass-chip-on-dark text-[9px] px-2 py-0.5 shrink-0 border-amber-300/60 bg-amber-500/20 text-amber-100">
                           Unpaid
                         </span>
                       )}
@@ -313,19 +314,19 @@ export const PaymentsPanel: React.FC<{ pollId:string; shopId?:string }> = ({ pol
 
                     {/* Middle Row: Choice Details + Amount */}
                     <div className="flex items-center justify-between text-[11px] mb-2">
-                      <div className="flex items-center gap-1 text-slate-600">
-                        <span className="capitalize font-medium">{r.choice}</span>
+                      <div className="flex items-center gap-1 text-slate-200/80">
+                        <span className="capitalize font-medium text-white">{r.choice}</span>
                         {r.category && <><span>•</span><span className="capitalize">{r.category}</span></>}
                         {r.quantity && r.quantity > 1 && <><span>•</span><span>×{r.quantity}</span></>}
                       </div>
                       {r.choice !== 'brought' && (
-                        <span className="font-bold text-slate-800">Rs. {amount}</span>
+                        <span className="font-semibold text-white">Rs. {amount}</span>
                       )}
                     </div>
 
                     {/* Delta Warning (compact) */}
                     {delta !== 0 && (
-                      <div className="mb-2 px-2 py-0.5 rounded bg-amber-50 text-[10px] text-amber-700 flex items-center justify-between">
+                      <div className="mb-2 px-3 py-1 rounded-full border border-amber-300/60 bg-amber-500/25 text-[10px] text-amber-100 flex items-center justify-between">
                         <span>Changed</span>
                         <span className="font-semibold">{delta > 0 ? `+${delta}` : delta}</span>
                       </div>
@@ -334,36 +335,42 @@ export const PaymentsPanel: React.FC<{ pollId:string; shopId?:string }> = ({ pol
                     {/* Action Buttons - Smaller */}
                     <div className="flex gap-1.5">
                       {!paymentsFinalized && !paid && r.choice !== 'brought' && (
-                        <button
+                        <Button
                           onClick={() => markPaid(r.uid, r.email || '', amount, r.choice)}
                           disabled={poll?.state === 'open'}
-                          className="flex-1 px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-[11px] font-semibold transition-colors"
+                          size="sm"
+                          variant="primary"
+                          className="flex-1"
                         >
-                          Paid ({amount})
-                        </button>
+                          Paid (Rs {amount})
+                        </Button>
                       )}
                       {!paymentsFinalized && paid && (
                         <>
-                          <button
+                          <Button
                             onClick={() => revoke(r.uid)}
                             disabled={poll?.state === 'open'}
-                            className="flex-1 px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white text-[11px] font-semibold transition-colors"
+                            size="sm"
+                            variant="danger"
+                            className="flex-1"
                           >
                             Undo
-                          </button>
+                          </Button>
                           {delta !== 0 && (
-                            <button
+                            <Button
                               onClick={() => adjustPayment(r.uid, amount, r.choice)}
                               disabled={poll?.state === 'open'}
-                              className="flex-1 px-3 py-1.5 rounded-md bg-amber-100 hover:bg-amber-200 disabled:bg-slate-200 text-amber-800 text-[11px] font-semibold transition-colors"
+                              size="sm"
+                              variant="warning"
+                              className="flex-1"
                             >
                               Adjust ({delta > 0 ? `+${delta}` : delta})
-                            </button>
+                            </Button>
                           )}
                         </>
                       )}
                       {paymentsFinalized && !needsRefinalize && r.choice !== 'brought' && (
-                        <div className="flex-1 text-center text-[11px] text-slate-400 py-1.5">
+                        <div className="flex-1 text-center text-[11px] text-slate-300/70 py-1.5">
                           Locked
                         </div>
                       )}
@@ -376,12 +383,12 @@ export const PaymentsPanel: React.FC<{ pollId:string; shopId?:string }> = ({ pol
 
           {/* Helper Messages */}
           {poll?.state === 'open' && !paymentsFinalized && (
-            <div className="mt-3 px-4 py-2 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
+            <div className="mt-3 glass-panel-soft glass-tone-sky px-4 py-2 text-xs text-slate-200/80">
               Close the poll to capture payments or undo.
             </div>
           )}
           {paymentsFinalized && needsRefinalize && (
-            <div className="mt-3 px-4 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
+            <div className="mt-3 glass-panel-soft glass-tone-amber px-4 py-2 text-xs text-amber-100">
               Changes since finalization detected. Review and finalize again.
             </div>
           )}
@@ -389,38 +396,36 @@ export const PaymentsPanel: React.FC<{ pollId:string; shopId?:string }> = ({ pol
       )}
       
       {status && (
-        <div className="mt-3 px-4 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
-          {status}
-        </div>
+        <div className="glass-chip glass-chip-on-dark mt-3">{status}</div>
       )}
       {/* Payment Summary Card */}
-      <Card className="mt-3">
-        <CardHeader title="Payment Summary" subtitle={poll?.state==='ordered' ? 'Order placed' : poll?.state==='en_route' ? 'En route' : poll?.state==='delivered' ? 'Delivered' : undefined} className="px-4 pt-4" />
-        <div className="px-4 pb-4 space-y-2 text-[12px]">
-          <div className="flex items-center justify-between"><span className="text-slate-600">Total Due</span><span className="font-semibold">Rs. {totalDue}</span></div>
-          <div className="flex items-center justify-between"><span className="text-slate-600">Collected</span><span className="font-semibold">Rs. {totalCollected}</span></div>
-          <div className={`flex items-center justify-between ${totalDue-totalCollected>0?'text-amber-700':''}`}><span className="text-slate-600">Outstanding</span><span className="font-semibold">Rs. {totalDue - totalCollected}</span></div>
+      <Card className="mt-3 glass-tone-sky">
+        <CardHeader title="Payment Summary" subtitle={poll?.state==='ordered' ? 'Order placed' : poll?.state==='en_route' ? 'En route' : poll?.state==='delivered' ? 'Delivered' : undefined} className="px-4 pt-4 text-white" />
+        <div className="px-4 pb-4 space-y-2 text-[12px] text-slate-200/80">
+          <div className="flex items-center justify-between"><span>Total Due</span><span className="font-semibold text-white">Rs. {totalDue}</span></div>
+          <div className="flex items-center justify-between"><span>Collected</span><span className="font-semibold text-white">Rs. {totalCollected}</span></div>
+          <div className={`flex items-center justify-between ${totalDue-totalCollected>0?'text-amber-200':'text-slate-200/80'}`}><span>Outstanding</span><span className="font-semibold text-white">Rs. {totalDue - totalCollected}</span></div>
           {shop && (
-            <div className="flex items-center justify-between"><span className="text-slate-600">Order Cost</span><span className="font-semibold">Rs. {orderCost}</span></div>
+            <div className="flex items-center justify-between"><span>Order Cost</span><span className="font-semibold text-white">Rs. {orderCost}</span></div>
           )}
-          <div className="flex items-center justify-between"><span className="text-slate-600">Withdrawals Applied</span><span className="font-semibold">Rs. {coveredApplied}</span></div>
-          <div className={`flex items-center justify-between ${remainingShortage>0?'text-amber-700':'text-slate-700'}`}><span className="text-slate-600">Remaining Shortage</span><span className="font-semibold">Rs. {remainingShortage}</span></div>
-          <div className="flex items-center justify-between border-t border-slate-100 pt-2 mt-1"><span className="text-slate-600">Balance After Order</span><span className="font-semibold">Rs. {Math.max(0, (totalCollected + coveredApplied) - orderCost)}</span></div>
-          <div className="flex items-center justify-between"><span className="text-slate-600">Participants Paid</span><span className="font-semibold">{paidCount}</span></div>
-          <div className="flex items-center justify-between"><span className="text-slate-600">Participants Unpaid</span><span className="font-semibold">{unpaidCount}</span></div>
+          <div className="flex items-center justify-between"><span>Withdrawals Applied</span><span className="font-semibold text-white">Rs. {coveredApplied}</span></div>
+          <div className={`flex items-center justify-between ${remainingShortage>0?'text-amber-200':'text-slate-200/80'}`}><span>Remaining Shortage</span><span className="font-semibold text-white">Rs. {remainingShortage}</span></div>
+          <div className="flex items-center justify-between border-t border-white/20 pt-2 mt-1"><span>Balance After Order</span><span className="font-semibold text-white">Rs. {Math.max(0, (totalCollected + coveredApplied) - orderCost)}</span></div>
+          <div className="flex items-center justify-between"><span>Participants Paid</span><span className="font-semibold text-white">{paidCount}</span></div>
+          <div className="flex items-center justify-between"><span>Participants Unpaid</span><span className="font-semibold text-white">{unpaidCount}</span></div>
           {paymentsFinalized && !needsRefinalize && (
-            <div className="mt-1 text-emerald-700 text-[11px] flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5"/> Payments finalized</div>
+            <div className="mt-1 text-emerald-200 text-[11px] flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5"/> Payments finalized</div>
           )}
           {paymentsFinalized && needsRefinalize && (
-            <div className="mt-1 text-amber-700 text-[11px]">Changes after finalization detected (votes/payments/order/withdrawals). Review and finalize again.</div>
+            <div className="mt-1 text-amber-200 text-[11px]">Changes after finalization detected (votes/payments/order/withdrawals). Review and finalize again.</div>
           )}
           {!paymentsFinalized && poll && (poll.state==='closed' || poll.state==='open') && (
-            <div className="mt-1 text-[11px] text-slate-500">Place the order first to enable payment finalization.</div>
+            <div className="mt-1 text-[11px] text-slate-200/70">Place the order first to enable payment finalization.</div>
           )}
           <div className="pt-2 flex flex-wrap gap-2">
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               loading={busy}
               disabled={busy || remainingShortage === 0}
               onClick={()=> remainingShortage>0 && setAskWithdraw(true)}

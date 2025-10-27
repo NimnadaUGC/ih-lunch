@@ -9,11 +9,11 @@ import { Shield } from 'lucide-react';
 export const AdminPage: React.FC = () => {
   const [tab, setTab] = React.useState<'shops'|'settings'|'users'|'logs'>('shops');
   return (
-    <div className="p-4 space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight flex items-center gap-2"><Shield className="h-5 w-5"/> Admin Console</h1>
+    <div className="space-y-6 py-6">
+      <div className="glass-panel glass-tone-slate p-5 flex items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold tracking-tight flex items-center gap-2 text-white"><Shield className="h-5 w-5"/> Admin Console</h1>
       </div>
-      <div className="flex items-center justify-between">
+      <div className="glass-toolbar glass-tone-sky flex items-center justify-center">
         <Segmented
           value={tab}
           onChange={(v)=> setTab(v as any)}
@@ -26,7 +26,7 @@ export const AdminPage: React.FC = () => {
         />
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-5">
         {tab==='shops' && <AdminShops />}
         {tab==='settings' && <AdminSettings />}
         {tab==='users' && <AdminUsers />}

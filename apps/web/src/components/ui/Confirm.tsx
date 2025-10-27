@@ -30,34 +30,47 @@ export const Confirm: React.FC<ConfirmProps> = ({
   // Close on Escape when the dialog is open to avoid violating hook rules.
   useEffect(() => {
     if (!open) return;
+    const body = document.body;
+    const current = Number(body.dataset.modalCount || '0');
+    const next = current + 1;
+    body.dataset.modalCount = String(next);
+    if (next > 0) body.classList.add('modal-open');
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCancel();
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      const latest = Number(document.body.dataset.modalCount || '0');
+      const updated = Math.max(0, latest - 1);
+      document.body.dataset.modalCount = String(updated);
+      if (updated === 0) document.body.classList.remove('modal-open');
+    };
   }, [open, onCancel]);
 
   if (!open) return null;
 
   const overlay = (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60"
+      className="modal-overlay"
       onClick={onCancel}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-4 mx-3"
+        className="glass-panel glass-tone-slate w-full max-w-sm p-5"
         onClick={(e)=>e.stopPropagation()}
       >
-        <h3 className="text-base font-semibold">{title}</h3>
-        {description && <p className="mt-2 text-[12px] text-slate-600">{description}</p>}
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={onCancel} disabled={loading}>{cancelText}</Button>
+        <h3 className="text-base font-semibold text-white">{title}</h3>
+        {description && <p className="mt-2 text-[12px] text-slate-200/80 leading-relaxed">{description}</p>}
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="secondary" size="sm" onClick={onCancel} disabled={loading}>{cancelText}</Button>
           <Button
             variant={
               variant==='danger' ? 'danger' :
-              variant==='warning' ? 'warning' : 'primary'
+              variant==='warning' ? 'warning' :
+              variant==='secondary' ? 'secondary' : 'primary'
             }
             size="sm"
             onClick={onConfirm}

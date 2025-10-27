@@ -16,8 +16,8 @@ import LedgerSummary from './LedgerSummary';
 import MyResponse from './MyResponse';
 import { Segmented } from './ui/Segmented';
 import { Card, CardHeader, CardFooter } from './ui/Card';
+import { Button } from './ui/Button';
 import { History as HistoryIcon, Wallet, Users, BarChart3, Settings2, Bell, LogOut, User, LogIn, UserPlus, ShieldCheck, Clock, Smartphone, Mail, Info } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import AppIcon from './ui/AppIcon';
 import Avatar from './ui/Avatar';
 
@@ -211,46 +211,52 @@ export const AuthGate: React.FC = () => {
   if (loading) return (
     <div className="p-8 flex flex-col items-center gap-3 animate-fade-in">
       <AppIcon size="lg" animatePulse className="shadow" />
-      <div className="text-sm text-slate-500">Loading…</div>
+      <div className="text-sm text-slate-200/70">Loading…</div>
     </div>
   );
   if (!user) return (
-    <div className="p-4 space-y-6 animate-fade-in">
+    <div className="py-10 space-y-8 animate-fade-in">
       {/* Hero + CTAs */}
-      <div className="flex flex-col items-center text-center gap-4 py-4">
-        <AppIcon size="xl" className="shadow-md" />
-        <div className="space-y-2">
-          <p className="text-base font-semibold">Welcome</p>
+      <div className="glass-panel p-8 text-center flex flex-col items-center gap-5 shadow-glow">
+        <AppIcon size="xl" className="shadow-glow animate-floaty" />
+        <div className="space-y-3 max-w-lg">
+          <p className="text-[11px] uppercase tracking-[0.35em] text-slate-200/70">Lunch Polls</p>
+          <p className="text-2xl font-semibold text-white">Welcome to IdeaHub Lunch</p>
+          <p className="text-sm text-slate-200/80">
+            Join the daily lunch poll, cast your vote with the team, and keep an eye on the shared ledger.
+          </p>
         </div>
-        <div className="w-full max-w-sm grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button onClick={signInWithGoogle} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-medium tap">
-            <LogIn className="h-4 w-4" /> Log In
-          </button>
-          <button onClick={signInWithGoogle} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium tap">
-            <UserPlus className="h-4 w-4" /> Sign Up
-          </button>
+        <div className="w-full max-w-md grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Button onClick={signInWithGoogle} iconLeft={<LogIn className="h-4 w-4" />} size="md" full>
+            Log In
+          </Button>
+          <Button onClick={signInWithGoogle} variant="secondary" iconLeft={<UserPlus className="h-4 w-4" />} size="md" full>
+            Sign Up
+          </Button>
         </div>
-        <p className="text-[11px] text-slate-500">New here? Signing up will create your account on first login.</p>
+        <p className="text-[11px] text-slate-200/70">
+          New here? Signing up will automatically create your account on the first login.
+        </p>
       </div>
 
       {/* Rules & Info */}
-      <div className="grid gap-3 max-w-xl mx-auto">
+      <div className="grid gap-5 max-w-2xl mx-auto">
         <Card>
           <CardHeader title="Sign-up rules" subtitle="Please read before joining" className="px-4 pt-4" />
-          <ul className="px-4 pb-4 space-y-2 text-sm text-slate-700">
-            <li className="flex items-start gap-2"><Mail className="h-4 w-4 mt-0.5 text-slate-500" /> Must use your @ideahub.lk Google account.</li>
-            <li className="flex items-start gap-2"><ShieldCheck className="h-4 w-4 mt-0.5 text-slate-500" /> One account per person; be respectful and avoid spam.</li>
-            <li className="flex items-start gap-2"><Clock className="h-4 w-4 mt-0.5 text-slate-500" /> Cast votes before the daily closing time.</li>
+          <ul className="px-4 pb-4 space-y-2 text-sm text-slate-200/80">
+            <li className="flex items-start gap-2"><Mail className="h-4 w-4 mt-0.5 text-slate-300/80" /> Must use your @ideahub.lk Google account.</li>
+            <li className="flex items-start gap-2"><ShieldCheck className="h-4 w-4 mt-0.5 text-slate-300/80" /> One account per person; be respectful and avoid spam.</li>
+            <li className="flex items-start gap-2"><Clock className="h-4 w-4 mt-0.5 text-slate-300/80" /> Cast votes before the daily closing time.</li>
           </ul>
         </Card>
         <Card>
           <CardHeader title="About this app" subtitle="What you can do" className="px-4 pt-4" />
-          <ul className="px-4 pb-4 space-y-2 text-sm text-slate-700">
-            <li className="flex items-start gap-2"><Info className="h-4 w-4 mt-0.5 text-slate-500" /> Join lunch polls, see live activity, and view the shared funds ledger.</li>
-            <li className="flex items-start gap-2"><Smartphone className="h-4 w-4 mt-0.5 text-slate-500" /> It’s a PWA — add it to your home screen for a native-like experience.</li>
+          <ul className="px-4 pb-4 space-y-2 text-sm text-slate-200/80">
+            <li className="flex items-start gap-2"><Info className="h-4 w-4 mt-0.5 text-slate-300/80" /> Join lunch polls, see live activity, and view the shared funds ledger.</li>
+            <li className="flex items-start gap-2"><Smartphone className="h-4 w-4 mt-0.5 text-slate-300/80" /> It’s a PWA — add it to your home screen for a native-like experience.</li>
           </ul>
-          <CardFooter className="px-4 pb-1 text-[11px] text-slate-500">
-            Created by <span className="font-medium">Nimnada Kavishwara</span> (<a className="underline" href="mailto:nimnada@ideahub.lk">nimnada@ideahub.lk</a>)
+          <CardFooter className="px-4 pb-1 text-[11px] text-slate-200/70">
+            Created by <span className="font-medium text-white">Nimnada Kavishwara</span> (<a className="underline" href="mailto:nimnada@ideahub.lk">nimnada@ideahub.lk</a>)
           </CardFooter>
         </Card>
       </div>
@@ -271,20 +277,20 @@ export const AuthGate: React.FC = () => {
   const isVotingDisabled = poll ? ['closed','ordered','en_route','delivered'].includes(poll.state) : false;
 
   return (
-    <div className="p-4 space-y-5 animate-fade-in">
+    <div className="space-y-6 py-2 animate-fade-in">
       {/* Minimal header user chip */}
-      <div className="flex items-center gap-4 pb-2">
+      <div className="glass-panel p-5 flex items-center gap-4 shadow-glass">
         <Avatar 
           src={user?.photoURL || undefined} 
           name={user?.displayName || user?.email || ''} 
-          className="h-12 w-12 rounded-full shadow-md object-cover ring-2 ring-slate-100" 
-          size={48} 
+          className="h-14 w-14 rounded-2xl object-cover ring-1 ring-white/30 shadow-glow" 
+          size={56} 
         />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-[15px] leading-tight truncate text-slate-800">{user?.displayName}</p>
-          <p className="text-xs text-slate-500 flex gap-2 items-center flex-wrap mt-0.5">
-            <span className="truncate max-w-[180px]">{user?.email}</span>
-            <span className="inline-block rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] uppercase tracking-wider font-medium text-slate-700">
+          <p className="font-semibold text-base leading-tight truncate text-white drop-shadow">{user?.displayName}</p>
+          <p className="text-[12px] text-slate-200/80 flex gap-2 items-center flex-wrap mt-1">
+            <span className="truncate max-w-[200px]">{user?.email}</span>
+            <span className="glass-chip bg-white/18 text-slate-900">
               {claimsLoading ? 'loading…' : role || 'member'}
             </span>
           </p>
@@ -292,19 +298,18 @@ export const AuthGate: React.FC = () => {
       </div>
 
       {/* Tabs */}
-  <div className="flex items-center justify-between">
+      <div className="glass-panel-soft p-3 flex items-center justify-center shadow-card">
         <Segmented
           value={tab}
           onChange={(v)=> setTab(v as any)}
           options={[
-    { value:'poll', label:'Poll' },
-    { value:'ledger', label:'Ledger' },
-    { value:'activity', label:'Activity' },
-    { value:'timeline', label:'Timeline' },
-    { value:'profile', label:'Profile' },
+            { value:'poll', label:'Poll' },
+            { value:'ledger', label:'Ledger' },
+            { value:'activity', label:'Activity' },
+            { value:'timeline', label:'Timeline' },
+            { value:'profile', label:'Profile' },
           ]}
         />
-    {/* right-side quick button removed – Timeline now a tab */}
       </div>
 
   {/* Quick links removed (redundant with bottom nav) */}
@@ -336,19 +341,19 @@ export const AuthGate: React.FC = () => {
                 <Timeline state={poll.state} openTime={poll.openAt} closeTime={poll.closeAt} compact />
               </div>
               {minsLeft!==undefined && (poll.state==='open' || poll.state==='closing_soon') && (
-                <div className="text-[11px] text-slate-600">{minsLeft===0? 'Closing now' : `Closes in ${minsLeft} min`}</div>
+                <div className="text-[11px] text-slate-200/80">{minsLeft===0? 'Closing now' : `Closes in ${minsLeft} min`}</div>
               )}
               <MyResponse pollId={poll.id} />
               {(
                 isVotingDisabled ? (
-                  <div className="card p-3 text-[12px] text-slate-600">
+                  <div className="card p-3 text-[12px] text-slate-100/80">
                     <div>
                       {poll.state==='closed' && 'Poll is closed for today.'}
                       {poll.state==='ordered' && 'Order has been placed. Voting is now closed.'}
                       {poll.state==='en_route' && 'Order is en route. Voting is closed.'}
                       {poll.state==='delivered' && 'Delivered. Voting is closed.'}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-1">Need a change? Please contact the manager.</div>
+                    <div className="text-[11px] text-slate-200/70 mt-1">Need a change? Please contact the manager.</div>
                   </div>
                 ) : (
                   <VoteForm pollId={poll.id} shopId={poll.shopId} />
@@ -365,13 +370,14 @@ export const AuthGate: React.FC = () => {
                     (todayOpenAt !== null && now < todayOpenAt) ||
                     (todayCloseAt !== null && now >= todayCloseAt)
                   ));
-                  return showNext ? (
-                    <div className="text-[12px] text-slate-600">Next poll: {new Date(nextStartAt!).toLocaleString(undefined, { weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })}</div>
+                    return showNext ? (
+                    <div className="text-[12px] text-slate-200/80">Next poll: {new Date(nextStartAt!).toLocaleString(undefined, { weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })}</div>
                   ) : null;
                 })()}
                 {(role==='admin' || role==='manager') && (
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <button disabled={calling}
+                    <Button
+                      disabled={calling}
                       onClick={async ()=>{
                         try { 
                           setCalling(true); 
@@ -384,9 +390,14 @@ export const AuthGate: React.FC = () => {
                           setCalling(false); 
                         }
                       }}
-                      className="inline-flex items-center px-3 py-1.5 rounded bg-emerald-600 text-white text-xs"
-                    >Open today's poll</button>
-                    <button disabled={calling}
+                      variant="primary"
+                      size="sm"
+                      className="px-4"
+                    >
+                      Open today's poll
+                    </Button>
+                    <Button
+                      disabled={calling}
                       onClick={async ()=>{
                         try { 
                           setCalling(true); 
@@ -399,12 +410,16 @@ export const AuthGate: React.FC = () => {
                           setCalling(false); 
                         }
                       }}
-                      className="inline-flex items-center px-3 py-1.5 rounded bg-slate-900 text-white text-xs"
-                    >Start quick 30 min poll</button>
+                      variant="secondary"
+                      size="sm"
+                      className="px-4"
+                    >
+                      Start quick 30 min poll
+                    </Button>
                   </div>
                 )}
-                {calling && <div className="mt-2 text-[11px] text-slate-500">Opening…</div>}
-                {errorMsg && <div className="mt-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-3 py-2 whitespace-pre-line leading-relaxed">{errorMsg}</div>}
+                {calling && <div className="mt-2 text-[11px] text-slate-200/70">Opening…</div>}
+                {errorMsg && <div className="mt-2 text-xs text-rose-100 bg-rose-500/20 border border-rose-400/30 rounded-2xl px-3 py-2 whitespace-pre-line leading-relaxed">{errorMsg}</div>}
               </Card>
             </div>
           )}
@@ -433,7 +448,7 @@ export const AuthGate: React.FC = () => {
             <div className="flex items-center gap-2">
               <h4 className="text-sm font-semibold">Today's Timeline</h4>
               {poll?.state==='delivered' && (poll as any)?.finalizedAt && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Day finalized</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 text-emerald-100 tracking-wide uppercase">Day finalized</span>
               )}
             </div>
             <Timeline state={poll?.state} openTime={poll?.openAt} closeTime={poll?.closeAt} />
@@ -446,32 +461,32 @@ export const AuthGate: React.FC = () => {
           <Card>
             <CardHeader title="Profile" subtitle={user?.email || ''} />
             <div className="text-sm font-medium">{user?.displayName}</div>
-            <div className="text-[11px] text-slate-600 mt-1 capitalize">Role: {claimsLoading? '…' : (role || 'user')}</div>
+            <div className="text-[11px] text-slate-200/80 mt-1 capitalize">Role: {claimsLoading? '…' : (role || 'user')}</div>
             <div className="flex gap-2 mt-3">
-              <button onClick={signOutUser} className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-rose-600 text-white text-xs">
-                {/* Sign out icon */}
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+              <Button onClick={signOutUser} variant="danger" size="sm" iconLeft={<LogOut className="h-4 w-4" />}>
                 Sign Out
-              </button>
+              </Button>
             </div>
           </Card>
         </div>
       )}
 
       {showFullTimeline && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-end" onClick={()=>setShowFullTimeline(false)}>
-          <div className="bg-white rounded-t-2xl p-4 w-full" onClick={e=>e.stopPropagation()}>
-            <div className="flex items-center mb-3">
-              <div className="mx-auto h-1.5 w-12 rounded-full bg-slate-300" />
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end" onClick={()=>setShowFullTimeline(false)}>
+          <div className="glass-panel w-full rounded-t-[32px] rounded-b-none p-6 shadow-glow" onClick={e=>e.stopPropagation()}>
+            <div className="flex items-center mb-4">
+              <div className="mx-auto h-1.5 w-16 rounded-full bg-white/30" />
             </div>
-            <div className="flex items-center gap-2 mb-2">
-              <h3 className="text-sm font-semibold">Today's Timeline</h3>
+            <div className="flex items-center gap-2 mb-3">
+              <h3 className="text-sm font-semibold text-white">Today's Timeline</h3>
               {poll?.state==='delivered' && (poll as any)?.finalizedAt && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Day finalized</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 text-emerald-100 tracking-wide uppercase">Day finalized</span>
               )}
             </div>
             <Timeline state={poll?.state} openTime={poll?.openAt} closeTime={poll?.closeAt} />
-            <button onClick={()=>setShowFullTimeline(false)} className="mt-4 w-full px-4 py-2 rounded bg-slate-900 text-white">Close</button>
+            <Button onClick={()=>setShowFullTimeline(false)} variant="secondary" size="md" full className="mt-6">
+              Close
+            </Button>
           </div>
         </div>
       )}

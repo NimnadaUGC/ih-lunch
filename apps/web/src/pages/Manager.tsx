@@ -104,29 +104,48 @@ export const ManagerPage: React.FC = () => {
   const [confirmQuick, setConfirmQuick] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string|null>(null);
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <Segmented value={tab} onChange={v=>setTab(v as any)} options={[{value:'poll',label:'Poll'},{value:'order',label:'Order'},{value:'payments',label:'Payments'},{value:'pool',label:'Pool'}]} />
-        <div />
+    <div className="space-y-6 py-6">
+      <div className="glass-toolbar glass-tone-sky flex items-center justify-between gap-4">
+        <Segmented
+          value={tab}
+          onChange={v=>setTab(v as any)}
+          options={[
+            {value:'poll',label:'Poll'},
+            {value:'order',label:'Order'},
+            {value:'payments',label:'Payments'},
+            {value:'pool',label:'Pool'}
+          ]}
+          className="flex-1 justify-evenly"
+        />
+        <div className="hidden md:flex gap-2 text-[11px] text-slate-200/70">
+          <span className="glass-chip glass-chip-on-dark">Manager Console</span>
+        </div>
       </div>
 
   {(!poll || isFinalized) && (
-        <Card>
-          <CardHeader title="No poll yet" subtitle="Managers can open today's poll or start a quick poll." />
-          {nextStartAt && (
-            <div className="text-[12px] text-slate-600">Next poll: {new Date(nextStartAt).toLocaleString(undefined, { weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })}</div>
-          )}
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button disabled={calling} onClick={()=> setConfirmOpenToday(true)} className="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed">Open today's poll</button>
-            <button disabled={calling} onClick={()=> setConfirmQuick(true)} className="px-3 py-1.5 rounded bg-slate-900 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed">Start quick 30 min poll</button>
+        <div className="glass-panel glass-tone-emerald p-5 space-y-3">
+          <div>
+            <h3 className="text-base font-semibold text-white drop-shadow">No poll yet</h3>
+            <p className="text-[12px] text-slate-200/75 mt-1">Managers can open today&apos;s poll or start a quick poll.</p>
           </div>
-          {calling && <div className="mt-2 text-[11px] text-slate-500">Opening…</div>}
-          {errorMsg && <div className="mt-2 text-[11px] text-rose-600 bg-rose-50 border border-rose-200 rounded px-2 py-1.5">{errorMsg}</div>}
-        </Card>
+          {nextStartAt && (
+            <div className="glass-chip glass-chip-on-dark text-[11px] inline-flex">{`Next poll · ${new Date(nextStartAt).toLocaleString(undefined, { weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })}`}</div>
+          )}
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button disabled={calling} onClick={()=> setConfirmOpenToday(true)} size="sm" variant="primary" iconLeft={<Clock10 className="h-3.5 w-3.5" />}>
+              Open today&apos;s poll
+            </Button>
+            <Button disabled={calling} onClick={()=> setConfirmQuick(true)} size="sm" variant="secondary" iconLeft={<Clock3 className="h-3.5 w-3.5" />}>
+              Start quick 30 min poll
+            </Button>
+          </div>
+          {calling && <div className="text-[11px] text-slate-200/70">Working…</div>}
+          {errorMsg && <div className="text-[11px] text-rose-100 bg-rose-500/20 border border-rose-400/30 rounded-2xl px-3 py-2">{errorMsg}</div>}
+        </div>
       )}
 
   {poll && !isFinalized && tab==='poll' && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <ManagerShopBar pollId={poll.id} shopId={poll.shopId} defaultCategory={poll.defaultCategory} pollState={poll.state} counts={poll.counts} />
           <PollCard
             brought={poll.counts?.brought||0}
@@ -137,7 +156,7 @@ export const ManagerPage: React.FC = () => {
             appliedSharedPackets={poll.calc?.appliedSharedPackets}
             dateLabel={new Date().toLocaleDateString(undefined,{weekday:'short', day:'2-digit', month:'short'})}
           />
-          <div className="flex flex-wrap items-stretch gap-2 text-[11px]">
+          <div className="glass-panel-soft glass-tone-sky px-4 py-3 flex flex-wrap items-center gap-2 text-[11px]">
             {/* Extend group */}
             <div className="flex gap-2">
               <Button size="sm" variant="secondary" loading={calling} disabled={calling || (poll.state!=='open' && poll.state!=='closed')} onClick={()=>extend(10)} iconLeft={<Clock10 className="h-3.5 w-3.5"/>}>Extend 10m</Button>
@@ -163,7 +182,7 @@ export const ManagerPage: React.FC = () => {
       )}
 
       {tab==='pool' && (
-        <div>
+        <div className="space-y-4">
           <FundsWidget />
           <ForceCollectionWidget />
         </div>

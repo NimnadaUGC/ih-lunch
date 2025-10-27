@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, orderBy, query, limit, startAfter, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { History as HistoryIcon, RefreshCcw } from 'lucide-react';
+import { Button } from '../components/ui/Button';
 
 interface CategoryStats { people:number; packets:number; collected:number; cost:number; }
 interface DayFunds {
@@ -141,57 +142,57 @@ export const HistoryPage: React.FC = () => {
     return dates.map(date => ({ date, entries: sortGroup(map[date]) }));
   }, [days]);
   return (
-    <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold flex items-center gap-2"><HistoryIcon className="h-5 w-5"/> History</h1>
+    <div className="space-y-5 py-6">
+      <div className="glass-panel glass-tone-sky p-5 flex items-center justify-between">
+        <h1 className="text-xl font-semibold flex items-center gap-2 text-white"><HistoryIcon className="h-5 w-5"/> History</h1>
         <div className="flex items-center gap-2">
-          <button onClick={load} className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] rounded bg-white border"><RefreshCcw className="h-3.5 w-3.5"/> Refresh</button>
+          <Button onClick={load} size="sm" variant="secondary" iconLeft={<RefreshCcw className="h-4 w-4" />}>Refresh</Button>
         </div>
       </div>
       {noPollToday === true && (
-        <div className="text-[12px] px-3 py-2 rounded border bg-amber-50 text-amber-800">
+        <div className="glass-panel-soft glass-tone-amber px-4 py-2 text-[12px] text-amber-100">
           No poll yet today.
         </div>
       )}
-      {loading && <p className="text-sm">Loading…</p>}
-      {!loading && days.length===0 && <p className="text-sm text-slate-600">No history yet.</p>}
+      {loading && <p className="text-sm text-slate-200/80">Loading…</p>}
+      {!loading && days.length===0 && <p className="text-sm text-slate-200/70">No history yet.</p>}
       <div className="space-y-4 text-sm">
         {grouped.map(g => (
-          <section key={g.date} className="space-y-2">
+          <section key={g.date} className="glass-panel glass-tone-slate p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-[13px] font-semibold text-slate-700">
+              <h2 className="text-[13px] font-semibold text-white">
                 {new Date(g.date).toLocaleDateString(undefined,{weekday:'short', day:'2-digit', month:'short', year:'numeric'})}
               </h2>
               {g.entries.length>1 && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-50 border text-slate-600">{g.entries.length} polls</span>
+                <span className="glass-chip glass-chip-on-dark text-[10px] px-2 py-0.5">{g.entries.length} polls</span>
               )}
             </div>
             <ul className="space-y-2">
               {g.entries.map(d => { const secondary = d.id !== d.date; return (
-                <li key={d.id} className="border rounded-lg p-3 bg-white">
+                <li key={d.id} className="glass-panel-soft glass-tone-slate p-4 space-y-3">
                   <div className="flex items-center">
                     <div className="flex-1">
-                      <div className="font-medium flex items-center gap-2">
-                        {secondary ? <span className="text-[11px] text-slate-600">Poll</span> : <span className="text-[11px] text-slate-600">Primary</span>}
-                        {d.quick && <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 border border-indigo-200">Quick</span>}
-                        {secondary && !d.quick && <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">Extra Poll</span>}
+                      <div className="font-medium flex items-center gap-2 text-white">
+                        {secondary ? <span className="text-[11px] text-slate-200/80">Poll</span> : <span className="text-[11px] text-slate-200/80">Primary</span>}
+                        {d.quick && <span className="glass-chip glass-chip-on-dark text-[10px] px-2 py-0.5 border-indigo-300/60 bg-indigo-500/20 text-indigo-100">Quick</span>}
+                        {secondary && !d.quick && <span className="glass-chip glass-chip-on-dark text-[10px] px-2 py-0.5 border-white/20 text-slate-200/80 bg-white/10">Extra Poll</span>}
                       </div>
-                      <div className="text-[11px] text-slate-600">shop: {shops[d.shopId] || d.shopId || '-'}</div>
+                      <div className="text-[11px] text-slate-300/70">shop: {shops[d.shopId] || d.shopId || '-'}</div>
                     </div>
-                    <span className={`text-xs px-2 py-0.5 rounded ${d.poolDelta>=0? 'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}`}>{d.poolDelta>=0? '+'+d.poolDelta:d.poolDelta}</span>
+                    <span className={`glass-chip glass-chip-on-dark text-xs px-2 py-0.5 ${d.poolDelta>=0? 'border-emerald-300/60 text-emerald-100 bg-emerald-500/20':'border-rose-300/60 text-rose-100 bg-rose-500/20'}`}>{d.poolDelta>=0? '+'+d.poolDelta:d.poolDelta}</span>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 mt-2 text-center">
-                    <div className="rounded bg-slate-50 p-2">
-                      <div className="text-[11px] text-slate-600">Packets</div>
-                      <div className="font-semibold">{packetsFromBreakdown(d) ?? '-'}</div>
+                  <div className="grid grid-cols-3 gap-2 mt-2 text-center text-slate-200/80">
+                    <div className="rounded-2xl border border-white/15 bg-white/10 p-2">
+                      <div className="text-[11px] text-slate-200/70">Packets</div>
+                      <div className="font-semibold text-white">{packetsFromBreakdown(d) ?? '-'}</div>
                     </div>
-                    <div className="rounded bg-slate-50 p-2">
-                      <div className="text-[11px] text-slate-600">Cost</div>
-                      <div className="font-semibold">{formatRs(d.costTotal ?? d.cost)}</div>
+                    <div className="rounded-2xl border border-white/15 bg-white/10 p-2">
+                      <div className="text-[11px] text-slate-200/70">Cost</div>
+                      <div className="font-semibold text-white">{formatRs(d.costTotal ?? d.cost)}</div>
                     </div>
-                    <div className="rounded bg-slate-50 p-2">
-                      <div className="text-[11px] text-slate-600">Collection</div>
-                      <div className="font-semibold">{formatRs(d.collectedTotal ?? d.collection)}</div>
+                    <div className="rounded-2xl border border-white/15 bg-white/10 p-2">
+                      <div className="text-[11px] text-slate-200/70">Collection</div>
+                      <div className="font-semibold text-white">{formatRs(d.collectedTotal ?? d.collection)}</div>
                     </div>
                   </div>
                 </li>
@@ -202,9 +203,9 @@ export const HistoryPage: React.FC = () => {
       </div>
       {cursor && (
         <div className="pt-2">
-          <button disabled={loadingMore} onClick={loadMore} className="px-3 py-1.5 rounded bg-white border text-sm">
+          <Button disabled={loadingMore} onClick={loadMore} size="sm" variant="secondary">
             {loadingMore? 'Loading…' : 'Load more'}
-          </button>
+          </Button>
         </div>
       )}
     </div>

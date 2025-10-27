@@ -127,36 +127,44 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
     <>
       {/* Summary card after order placement */}
       {['ordered','en_route','delivered'].includes(poll.state) && (
-        <Card className="mb-3">
-          <CardHeader title="Current Order" subtitle={poll.state==='ordered' ? 'Placed and awaiting pickup' : poll.state==='en_route' ? 'On the way' : 'Delivered'} className="px-4 pt-4" />
-          <div className="px-4 pb-4 space-y-2 text-[12px]">
-            <div className="flex items-center justify-between"><span className="text-slate-600">Shared packets</span><span className="font-semibold">{originalShared}</span></div>
-            <div className="space-y-1">
-              <div className="text-slate-600 font-medium">Singles</div>
-              {Object.keys(singlesByCat).length===0 && <div className="text-slate-500">None</div>}
+        <Card className="mb-3 glass-tone-sky space-y-0">
+          <CardHeader title="Current Order" subtitle={poll.state==='ordered' ? 'Placed and awaiting pickup' : poll.state==='en_route' ? 'On the way' : 'Delivered'} className="px-4 pt-4 text-white" />
+          <div className="px-4 pb-4 space-y-3 text-[12px] text-slate-200/80">
+            <div className="flex items-center justify-between">
+              <span>Shared packets</span>
+              <span className="font-semibold text-white">{originalShared}</span>
+            </div>
+            <div className="space-y-1.5">
+              <div className="font-medium text-white">Singles</div>
+              {Object.keys(singlesByCat).length===0 && <div className="text-slate-300/70">None</div>}
               {Object.entries(singlesByCat).map(([c,n]) => (
-                <div key={c} className="flex items-center justify-between"><span>{c}</span><span className="font-medium">{n}</span></div>
+                <div key={c} className="flex items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-3 py-1.5 text-slate-100">
+                  <span>{c}</span><span className="font-semibold">{n}</span>
+                </div>
               ))}
             </div>
-            <div className="flex items-center justify-between pt-1 border-t border-slate-100 mt-2"><span className="text-slate-600">Total packets</span><span className="font-semibold">{originalShared + Object.values(singlesByCat).reduce((a,b)=>a+b,0)}</span></div>
+            <div className="flex items-center justify-between pt-2 border-t border-white/15 mt-2">
+              <span>Total packets</span>
+              <span className="font-semibold text-white">{originalShared + Object.values(singlesByCat).reduce((a,b)=>a+b,0)}</span>
+            </div>
             {editingAfterOrder && shared!==originalShared && (
-              <div className="mt-2 text-amber-600 text-[11px]">Pending change: shared will become {shared}. Press Update Order to apply.</div>
+              <div className="mt-2 text-amber-200 text-[11px]">Pending change: shared will become {shared}. Press Update Order to apply.</div>
             )}
           </div>
         </Card>
       )}
-      <Card className="space-y-2">
-        <CardHeader title="Order" subtitle="Adjust quantities and place the order" className="px-4 pt-4" />
+      <Card className="space-y-2 glass-tone-sky">
+        <CardHeader title="Order" subtitle="Adjust quantities and place the order" className="px-4 pt-4 text-white" />
         <div className="px-4 pb-3 space-y-4">
           {/* Shared packets stepper */}
           <div>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="text-sm font-semibold">Shared packets</div>
+                <div className="text-sm font-semibold text-white">Shared packets</div>
                 {poll?.calc && (
-                  <div className="mt-1 text-[11px] text-slate-600 flex flex-wrap items-center gap-1">
-                    <span className="inline-flex items-center gap-1 bg-slate-100 rounded px-1.5 py-0.5">Suggested <span className="font-medium">{suggested}</span></span>
-                    <span className="text-slate-500">(baseline {baseline}, delta {delta>=0?`+${delta}`:delta})</span>
+                  <div className="mt-1 text-[11px] text-slate-200/75 flex flex-wrap items-center gap-1">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/15 px-2 py-0.5 text-white">Suggested <span className="font-medium">{suggested}</span></span>
+                    <span className="text-slate-300/70">(baseline {baseline}, delta {delta>=0?`+${delta}`:delta})</span>
                   </div>
                 )}
               </div>
@@ -167,7 +175,7 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
               </div>
             </div>
             {poll?.calc && (
-              <div className="mt-2 text-[11px] text-slate-600">
+              <div className="mt-2 text-[11px] text-slate-200/75">
                 Target ratio <span className="font-medium">{actualR}</span> – adequacy: <span className="font-medium capitalize">{adequacy || 'n/a'}</span>
               </div>
             )}
@@ -175,11 +183,11 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
 
           {/* Singles */}
           <div>
-            <div className="text-sm font-semibold mb-1">Singles by category</div>
+            <div className="text-sm font-semibold mb-1 text-white">Singles by category</div>
             <div className="grid grid-cols-2 gap-2 text-[12px]">
-              {Object.keys(singlesByCat).length===0 && <div className="text-slate-500 col-span-2">None</div>}
+              {Object.keys(singlesByCat).length===0 && <div className="text-slate-300/70 col-span-2">None</div>}
               {Object.entries(singlesByCat).map(([c,n]) => (
-                <div key={c} className="rounded border border-slate-200 bg-white px-2 py-1 flex items-center justify-between">
+                <div key={c} className="rounded-2xl border border-white/15 bg-white/10 px-3 py-1.5 flex items-center justify-between text-slate-100">
                   <span>{c}</span><span className="font-medium">{n}</span>
                 </div>
               ))}
@@ -188,24 +196,24 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
 
           {/* Totals */}
           <div>
-            <div className="text-sm font-semibold mb-1">Total packets by category</div>
+            <div className="text-sm font-semibold mb-1 text-white">Total packets by category</div>
             <div className="grid grid-cols-2 gap-2 text-[12px]">
               {Object.entries(totalByCat).map(([c,n]) => (
-                <div key={c} className="rounded bg-slate-50 px-2 py-1 flex items-center justify-between">
+                <div key={c} className="rounded-2xl border border-white/15 bg-white/10 px-3 py-1.5 flex items-center justify-between text-slate-100">
                   <span>{c}</span><span className="font-semibold">{n}</span>
                 </div>
               ))}
             </div>
-            <div className="mt-2 flex items-center justify-between text-[12px] text-slate-700">
+            <div className="mt-2 flex items-center justify-between text-[12px] text-slate-200/75">
               <span>Total packets</span>
-              <span className="font-semibold">{totalPackets}</span>
+              <span className="font-semibold text-white">{totalPackets}</span>
             </div>
           </div>
         </div>
       </Card>
 
       {/* Action buttons */}
-      <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+      <div className="mt-3 glass-panel-soft glass-tone-slate px-4 py-3 flex flex-wrap gap-2 text-[11px]">
         <Button size="sm" variant="secondary" onClick={()=>setShowSuggest(true)} iconLeft={<Lightbulb className="h-3.5 w-3.5"/>}>Apply Suggestion</Button>
         <Button size="sm" variant="outline" onClick={callShop} disabled={!phones[0]} iconLeft={<Phone className="h-3.5 w-3.5"/>}>{phones[0] ? 'Call Shop' : 'No Phone'}</Button>
         <div className="w-full h-0 basis-full" /> {/* wrap break */}
@@ -234,7 +242,9 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
         })()}
       </div>
       {finalizeStatus && (
-        <div className={`mt-2 text-[11px] ${/failed/i.test(finalizeStatus)?'text-rose-700':'text-emerald-700'}`}>{finalizeStatus}</div>
+        <div className={`glass-chip mt-3 ${/failed/i.test(finalizeStatus)?'glass-chip-on-dark border-rose-300/50 text-rose-100 bg-rose-500/20':'glass-chip-on-dark border-emerald-300/50 text-emerald-100 bg-emerald-500/20'}`}>
+          {finalizeStatus}
+        </div>
       )}
 
       {/* Confirms */}

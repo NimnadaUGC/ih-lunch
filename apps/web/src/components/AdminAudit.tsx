@@ -46,29 +46,29 @@ export const AdminAudit: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 mt-6">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-lg tracking-tight flex items-center gap-2"><ListChecks className="h-5 w-5"/> Audit Logs</h3>
+    <div className="space-y-5 mt-6">
+      <div className="glass-panel glass-tone-slate p-5 flex items-center justify-between">
+        <h3 className="font-semibold text-lg tracking-tight flex items-center gap-2 text-white"><ListChecks className="h-5 w-5"/> Audit Logs</h3>
         <div className="flex items-center gap-2">
-          <button onClick={load} className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded bg-white border"><RefreshCcw className="h-3.5 w-3.5"/> Refresh</button>
+          <button onClick={load} className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] glass-chip glass-chip-on-dark border-white/30 text-slate-200/80 bg-white/10"><RefreshCcw className="h-3.5 w-3.5"/> Refresh</button>
         </div>
       </div>
 
-      {loading && <p className="text-sm">Loading…</p>}
-      {!loading && logs.length===0 && <p className="text-sm text-slate-600">No logs.</p>}
+      {loading && <p className="text-sm text-slate-200/80">Loading…</p>}
+      {!loading && logs.length===0 && <p className="text-sm text-slate-200/70">No logs.</p>}
 
       <ul className="text-[12px] space-y-2">
         {logs.map(l => (
-          <li key={l.id} className="card p-3">
-            <div className="flex items-start justify-between gap-3">
+          <li key={l.id} className="glass-panel-soft glass-tone-slate p-3">
+            <div className="flex items-start justify-between gap-3 text-slate-200/80">
               <div className="flex items-start gap-2 min-w-0">
                 {rowIcon}
                 <div className="min-w-0">
-                  <div className="font-medium truncate" title={describe(l)}>{describe(l)}</div>
-                  <div className="text-[11px] text-slate-500 truncate">by {l.by || 'system'}</div>
+                  <div className="font-medium text-white truncate" title={describe(l)}>{describe(l)}</div>
+                  <div className="text-[11px] text-slate-300/70 truncate">by {l.by || 'system'}</div>
                 </div>
               </div>
-              <div className="text-[11px] text-slate-500 whitespace-nowrap">{timeAgo(l.at)}</div>
+              <div className="text-[11px] text-slate-300/70 whitespace-nowrap">{timeAgo(l.at)}</div>
             </div>
           </li>
         ))}

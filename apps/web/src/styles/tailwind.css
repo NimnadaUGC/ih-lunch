@@ -2,25 +2,180 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 5% -10%, rgba(56,189,248,0.32), transparent 55%),
+      radial-gradient(900px 500px at 95% -5%, rgba(16,185,129,0.28), transparent 60%),
+      radial-gradient(1400px 900px at 50% 120%, rgba(59,130,246,0.18), rgba(15,23,42,0.98));
+    background-color: #0b1220;
+    color: #e2e8f0;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(600px 400px at 50% 20%, rgba(255,255,255,0.18), transparent 70%);
+    opacity: 0.6;
+    mix-blend-mode: screen;
+    z-index: 0;
+  }
+  body.modal-open::before {
+    opacity: 0;
+  }
+}
+
 /* Custom layer for reusable app classes */
 @layer components {
-	.app-container { @apply w-full max-w-screen-md mx-auto px-4; }
-	.card { @apply bg-white rounded-xl shadow-card border border-slate-200; }
-	.tap { @apply active:scale-[0.97] transition-all duration-150; }
-	.bottom-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem); }
-  .header-blur { @apply bg-white/85 backdrop-blur supports-[backdrop-filter]:bg-white/70; }
-  .gradient-hero { background-image: theme('backgroundImage.radial-fade'); }
+	.app-container { @apply w-full max-w-screen-lg mx-auto px-5; }
+	.tap { @apply active:scale-[0.985] transition duration-200 ease-liquid; }
+	.bottom-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 0.9rem); }
+  .gradient-hero { background-image: theme('backgroundImage.liquid-canvas'); }
+
+  .glass-panel,
+  .glass-panel-soft,
+  .glass-toolbar,
+  .floating-nav,
+  .card {
+    position: relative;
+    overflow: hidden;
+    --glass-tint: rgba(15,23,42,0.55);
+    --glass-border: rgba(255,255,255,0.18);
+    --glass-bg: rgba(255,255,255,0.12);
+    --glass-highlight: rgba(255,255,255,0.35);
+    @apply text-slate-100 border rounded-3xl backdrop-blur-radiant;
+    border-color: var(--glass-border);
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.05)),
+      radial-gradient(120% 140% at 15% -10%, rgba(255,255,255,0.35), transparent 60%),
+      linear-gradient(160deg, rgba(12,18,34,0.85), rgba(12,18,34,0.65)),
+      var(--glass-bg);
+    box-shadow: 0 20px 45px -35px rgba(15,23,42,0.9), inset 0 1px 0 rgba(255,255,255,0.25), inset 0 0 0 1px rgba(255,255,255,0.08);
+  }
+
+  .glass-panel::before,
+  .glass-panel-soft::before,
+  .glass-toolbar::before,
+  .floating-nav::before,
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.12), transparent 60%),
+      radial-gradient(120% 100% at 80% 10%, var(--glass-tint), transparent 70%);
+    mix-blend-mode: lighten;
+    opacity: 0.65;
+    pointer-events: none;
+  }
+
+  .glass-panel > *,
+  .glass-panel-soft > *,
+  .glass-toolbar > *,
+  .floating-nav > *,
+  .card > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .glass-panel-soft {
+    --glass-border: rgba(255,255,255,0.12);
+    --glass-bg: rgba(255,255,255,0.08);
+    @apply shadow-card backdrop-blur-lg;
+  }
+
+  .glass-toolbar {
+    @apply rounded-2xl px-4 py-3 shadow-glow;
+    --glass-border: rgba(255,255,255,0.18);
+    --glass-bg: rgba(255,255,255,0.14);
+  }
+
+  .floating-nav {
+    @apply rounded-full px-4 py-2.5 flex items-center justify-around gap-2 shadow-glow;
+    --glass-border: rgba(255,255,255,0.20);
+    --glass-bg: rgba(255,255,255,0.16);
+  }
+
+  .card { @apply shadow-glass; }
+
+  .glass-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-wide;
+    border-color: rgba(255,255,255,0.22);
+    background: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08));
+    color: rgba(15,23,42,0.88);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22);
+  }
+
+  .glass-chip.glass-chip-on-dark {
+    color: rgba(240,249,255,0.95);
+    background: linear-gradient(135deg, rgba(15,23,42,0.45), rgba(15,23,42,0.35));
+    border-color: rgba(148,163,184,0.4);
+  }
+
+  .glass-divider {
+    border-color: rgba(255,255,255,0.12);
+  }
+
+  .glass-tone-emerald { --glass-tint: rgba(16,185,129,0.35); }
+  .glass-tone-sky { --glass-tint: rgba(56,189,248,0.28); }
+  .glass-tone-violet { --glass-tint: rgba(140,97,250,0.32); }
+  .glass-tone-rose { --glass-tint: rgba(244,114,182,0.32); }
+  .glass-tone-amber { --glass-tint: rgba(245,158,11,0.28); }
+  .glass-tone-slate { --glass-tint: rgba(99,102,241,0.18); }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(env(safe-area-inset-top, 0px) + 2.75rem) 1.5rem calc(env(safe-area-inset-bottom, 0px) + 1.85rem);
+    overflow: hidden;
+    touch-action: none;
+    background-color: rgba(4,7,14,0.98);
+  }
+  .modal-overlay::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(240% 220% at 50% -20%, rgba(4,7,14,0.98), rgba(4,7,14,0.96)),
+      linear-gradient(180deg, rgba(4,7,14,0.98), rgba(4,7,14,0.94));
+    backdrop-filter: blur(38px) saturate(180%);
+    -webkit-backdrop-filter: blur(38px) saturate(180%);
+    box-shadow: inset 0 160px 200px -160px rgba(0,0,0,0.82), inset 0 -80px 200px -140px rgba(0,0,0,0.72);
+    opacity: 1;
+  }
+  .modal-overlay > * {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 @layer utilities {
 	.animate-fade-in { animation: fade 0.22s ease both; }
 	.custom-scrollbar::-webkit-scrollbar { width: 6px; }
-	.custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+	.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.4); border-radius: 3px; }
 	.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-  .ring-focus { @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2; }
+  .ring-focus { @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-0; }
+  .text-glass { text-shadow: 0 12px 30px rgba(15,23,42,0.35); }
+  .border-glass { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
 }
 
 @keyframes fade { from { opacity:0; transform:translateY(4px);} to { opacity:1; transform:translateY(0);} }
-
-html { -webkit-tap-highlight-color: transparent; }
-body { background-color: #f8fafc; }

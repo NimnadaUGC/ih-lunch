@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { Link } from 'react-router-dom';
 import { db } from '../lib/firebase';
 import { Card } from './ui/Card';
 
@@ -42,11 +43,16 @@ export const LedgerSummary: React.FC = () => {
   return (
     <Card className="flex items-center gap-3">
       <div className="flex-1">
-        <p className="text-sm font-semibold">Ledger</p>
-        <p className="text-[11px] text-slate-500">Available balance</p>
-        <p className={`text-lg font-bold ${balance>=0? 'text-emerald-700':'text-rose-700'}`}>{formatted}</p>
+        <p className="text-sm font-semibold text-white">Ledger</p>
+        <p className="text-[11px] text-slate-300/80">Available balance</p>
+        <p className={`text-lg font-bold ${balance>=0? 'text-emerald-200':'text-rose-200'}`}>{formatted}</p>
       </div>
-      <a href="/ledger" className="px-3 py-1.5 rounded bg-emerald-600 text-white text-[12px]">Open</a>
+      <Link
+        to="/ledger"
+        className="inline-flex items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/20 px-4 py-1.5 text-[12px] font-medium text-emerald-100 transition duration-200 ease-liquid hover:bg-emerald-400/25 tap"
+      >
+        Open
+      </Link>
     </Card>
   );
 };

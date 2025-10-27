@@ -63,7 +63,11 @@ export const VoteForm: React.FC<{ pollId: string; shopId?: string }> = ({ pollId
     { key:'shared', label:'shared' },
     { key:'single', label:'single' },
   ] as const), []);
-  const barColor = (k:string)=> k==='brought' ? 'bg-emerald-400' : k==='shared' ? 'bg-sky-400' : 'bg-violet-400';
+  const barColor = (k:string)=> {
+    if (k==='brought') return 'bg-gradient-to-r from-emerald-400/90 to-teal-300/90';
+    if (k==='shared') return 'bg-gradient-to-r from-sky-400/90 to-cyan-300/90';
+    return 'bg-gradient-to-r from-violet-400/90 to-fuchsia-400/90';
+  };
   const priceFor = (c:'brought'|'shared'|'single', cat?:string|null, qty?:number|null) => {
     if (!shop) return 0;
     const targetCat = cat || pollDefaultCat || shop?.defaultCategory || (shop ? Object.keys(shop.menu||{})[0] : undefined);
@@ -136,8 +140,8 @@ export const VoteForm: React.FC<{ pollId: string; shopId?: string }> = ({ pollId
   return (
     <Card className="space-y-4">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-medium">Cast your vote</div>
-        <div className="text-[11px] text-slate-500">One tap to change later</div>
+        <div className="text-sm font-semibold text-white">Cast your vote</div>
+        <div className="text-[11px] text-slate-200/70">One tap to change later</div>
       </div>
       <Segmented
         value={choice}
@@ -150,14 +154,18 @@ export const VoteForm: React.FC<{ pollId: string; shopId?: string }> = ({ pollId
         {bars.map(b => (
           <button key={b.key}
             onClick={()=> setChoice(b.key as any)}
-            className={`w-full text-left space-y-1 ${choice===b.key? '': ''}`}
+            className={`w-full text-left space-y-1 rounded-2xl border border-transparent px-3 py-3 transition duration-200 ease-liquid hover:bg-white/12 ${
+              choice===b.key ? 'bg-white/14 border-white/25 shadow-[0_18px_36px_-24px_rgba(59,130,246,0.6)]' : 'bg-white/5'
+            }`}
           >
-            <div className="flex items-center text-xs">
-              <span className="font-medium text-slate-700">{b.label}</span>
-              {choice===b.key && <span className="ml-2 inline-block rounded-full bg-slate-800 text-white text-[10px] px-2 py-0.5">selected</span>}
+            <div className="flex items-center text-xs text-slate-200/90 gap-2">
+              <span className="font-medium uppercase tracking-wide">{b.label}</span>
+              {choice===b.key && (
+                <span className="glass-chip ml-auto bg-white/20 text-slate-900 shadow-inner border border-white/40">Selected</span>
+              )}
             </div>
-            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
-              <div className={`h-full ${barColor(b.key as string)} transition-all`} style={{ width: `${choice===b.key ? 100 : 20}%` }} />
+            <div className="h-2.5 w-full rounded-full bg-white/12 overflow-hidden">
+              <div className={`h-full ${barColor(b.key as string)} transition-all duration-300 ease-liquid`} style={{ width: `${choice===b.key ? 100 : 22}%` }} />
             </div>
           </button>
         ))}
@@ -190,8 +198,8 @@ export const VoteForm: React.FC<{ pollId: string; shopId?: string }> = ({ pollId
           </div>
         </div>
       )}
-  <div className="flex items-center gap-2 text-[12px]">
-        <div className="ml-auto px-2 py-1 rounded-full bg-slate-800 text-white">
+      <div className="flex items-center gap-2 text-[12px]">
+        <div className="ml-auto glass-chip bg-white/16 text-slate-100 border border-white/30">
           {choice}{choice==='single' && category? ` · ${category}`: ''}
           {choice==='single' && quantity>1? ` × ${quantity}`:''}
         </div>
@@ -239,8 +247,8 @@ export const VoteForm: React.FC<{ pollId: string; shopId?: string }> = ({ pollId
             finally { setSubmitting(false); setAskChange(false); }
           }}
         />
-        {toast && <div className="text-[11px] text-emerald-600">{toast}</div>}
-        {error && <div className="text-[11px] text-rose-600">{error}</div>}
+        {toast && <div className="text-[11px] text-emerald-300/90">{toast}</div>}
+        {error && <div className="text-[11px] text-rose-300/90">{error}</div>}
       </div>
     </Card>
   );

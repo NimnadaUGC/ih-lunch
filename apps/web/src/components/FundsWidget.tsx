@@ -5,6 +5,8 @@ import { auth } from '../lib/firebase';
 import { useAuthRole } from '../lib/auth';
 import { Wallet } from 'lucide-react';
 import Confirm from './ui/Confirm';
+import Input from './ui/Input';
+import { Button } from './ui/Button';
 
 export const FundsWidget: React.FC = () => {
   const user = auth.currentUser;
@@ -21,14 +23,17 @@ export const FundsWidget: React.FC = () => {
     setAsk(true);
   };
   return (
-    <div className="mt-6 border rounded p-4 bg-white space-y-3">
-      <h4 className="font-medium text-sm">Pool Withdrawal</h4>
-      <input type="number" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Amount" className="border rounded px-2 py-1 text-sm w-full" />
-      <input type="text" value={note} onChange={e=>setNote(e.target.value)} placeholder="Reason" className="border rounded px-2 py-1 text-sm w-full" />
-  <button disabled={loading || !amount || !note} onClick={submit} className="px-3 py-1 bg-rose-600 text-white rounded text-sm disabled:opacity-40 inline-flex items-center gap-2">
-        <Wallet className="h-3.5 w-3.5"/> Withdraw
-      </button>
-      {status && <p className="text-xs text-slate-500">{status}</p>}
+    <div className="glass-panel glass-tone-rose p-5 space-y-4">
+      <div>
+        <h4 className="font-medium text-sm text-white">Pool Withdrawal</h4>
+        <p className="text-[11px] text-slate-200/75">Record withdrawals from the shared fund.</p>
+      </div>
+      <Input type="number" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Amount" />
+      <Input type="text" value={note} onChange={e=>setNote(e.target.value)} placeholder="Reason" />
+      <Button disabled={loading || !amount || !note} onClick={submit} variant="danger" size="sm" full iconLeft={<Wallet className="h-4 w-4" />}>
+        Withdraw
+      </Button>
+      {status && <div className="glass-chip glass-chip-on-dark text-[11px]">{status}</div>}
       <Confirm
         open={ask}
         title={`Withdraw Rs. ${amount}?`}
