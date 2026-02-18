@@ -1,14 +1,19 @@
 import React from 'react';
 import { Card } from './ui/Card';
-import { computeCalc } from '../lib/calc';
+import { computeCalc, type CalcResult } from '../lib/calc';
 
 interface Props {
-  brought: number; shared: number; single: number; ratio?: number; dateLabel?: string; minsLeft?: number; state?: string; appliedSharedPackets?: number;
+  brought: number; shared: number; single: number; ratio?: number; dateLabel?: string; minsLeft?: number; state?: string; appliedSharedPackets?: number; lockedPackets?: number; calc?: Partial<CalcResult> | null;
 }
 
-export const PollCard: React.FC<Props> = ({ brought, shared, single, ratio = 1.45, dateLabel, minsLeft, state, appliedSharedPackets }) => {
-  const c = computeCalc(brought, shared, single, ratio);
-  const orderedPackets = typeof appliedSharedPackets === 'number' ? (appliedSharedPackets + single) : c.totalPacketsToOrder;
+export const PollCard: React.FC<Props> = ({ brought, shared, single, ratio = 1.45, dateLabel, minsLeft, state, appliedSharedPackets, lockedPackets, calc }) => {
+  const fallback = computeCalc(brought, shared, single, ratio);
+  const c = {
+    ...fallback,
+    ...(calc || {}),
+    totalPacketsToOrder: Number(calc?.totalPacketsToOrder ?? fallback.totalPacketsToOrder),
+  };
+  const orderedPackets = typeof appliedSharedPackets === 'number' ? (appliedSharedPackets + Number(lockedPackets || 0) + single) : c.totalPacketsToOrder;
   const statusTone = (() => {
     switch (state) {
       case 'closed': return 'bg-slate-300 text-slate-800';

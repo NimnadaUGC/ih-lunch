@@ -3,7 +3,7 @@ import { db, functionsClient } from '../lib/firebase';
 import { collection, doc, getDoc, getDocs, updateDoc } from 'firebase/firestore';
 import { Button } from './ui/Button';
 import { Card, CardHeader } from './ui/Card';
-import { Phone, ShoppingCart, Truck, PackageCheck, Lightbulb, CheckCircle2, Minus, Plus } from 'lucide-react';
+import { Phone, ShoppingCart, Truck, PackageCheck, Lightbulb, CheckCircle2, Minus, Plus, Trash2, MessageCircle } from 'lucide-react';
 import Confirm from './ui/Confirm';
 import { httpsCallable } from 'firebase/functions';
 
@@ -24,6 +24,7 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
   const [pendingDelta, setPendingDelta] = useState<1|-1|0>(0);
   const [editingAfterOrder, setEditingAfterOrder] = useState(false);
   const [originalShared, setOriginalShared] = useState<number>(poll?.calc?.appliedSharedPackets || 0);
+  const [askRemoveLockedPackets, setAskRemoveLockedPackets] = useState(false);
   useEffect(()=>{ 
     const baseShared = poll?.calc?.appliedSharedPackets || poll?.calc?.P_shared || 0; 
     setShared(baseShared); 
@@ -53,10 +54,12 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
   const totalByCat = useMemo(()=>{
     const defCat = poll?.defaultCategory || shop?.defaultCategory || (shop ? Object.keys(shop.menu||{})[0] : null);
     const out: Record<string, number> = {};
-    if (defCat) out[defCat] = (out[defCat]||0) + shared; // shared assigned to default category
+    // Include both shared packets and locked packets in default category
+    const sharedTotal = shared + Number(poll?.lockedPackets || 0);
+    if (defCat) out[defCat] = (out[defCat]||0) + sharedTotal;
     Object.entries(singlesByCat).forEach(([c,n]) => { out[c] = (out[c]||0) + n; });
     return out;
-  }, [shared, singlesByCat, poll?.defaultCategory, shop?.defaultCategory, shop?.menu]);
+  }, [shared, singlesByCat, poll?.defaultCategory, shop?.defaultCategory, shop?.menu, poll?.lockedPackets]);
 
   const totalPackets = Object.values(totalByCat).reduce((a,b)=>a+b,0);
 
@@ -131,6 +134,9 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
           <CardHeader title="Current Order" subtitle={poll.state==='ordered' ? 'Placed and awaiting pickup' : poll.state==='en_route' ? 'On the way' : 'Delivered'} className="px-4 pt-4" />
           <div className="px-4 pb-4 space-y-2 text-[12px]">
             <div className="flex items-center justify-between"><span className="text-slate-600">Shared packets</span><span className="font-semibold">{originalShared}</span></div>
+            {Number(poll?.lockedPackets || 0) > 0 && (
+              <div className="flex items-center justify-between"><span className="text-violet-600 flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" />Locked (via Chat)</span><span className="font-semibold text-violet-900">{poll.lockedPackets}</span></div>
+            )}
             <div className="space-y-1">
               <div className="text-slate-600 font-medium">Singles</div>
               {Object.keys(singlesByCat).length===0 && <div className="text-slate-500">None</div>}
@@ -138,7 +144,7 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
                 <div key={c} className="flex items-center justify-between"><span>{c}</span><span className="font-medium">{n}</span></div>
               ))}
             </div>
-            <div className="flex items-center justify-between pt-1 border-t border-slate-100 mt-2"><span className="text-slate-600">Total packets</span><span className="font-semibold">{originalShared + Object.values(singlesByCat).reduce((a,b)=>a+b,0)}</span></div>
+            <div className="flex items-center justify-between pt-1 border-t border-slate-100 mt-2"><span className="text-slate-600">Total packets</span><span className="font-semibold">{originalShared + Number(poll?.lockedPackets || 0) + Object.values(singlesByCat).reduce((a,b)=>a+b,0)}</span></div>
             {editingAfterOrder && shared!==originalShared && (
               <div className="mt-2 text-amber-600 text-[11px]">Pending change: shared will become {shared}. Press Update Order to apply.</div>
             )}
@@ -172,6 +178,38 @@ export const OrderPanel: React.FC<{ poll: any }> = ({ poll }) => {
               </div>
             )}
           </div>
+
+          {/* Locked packets (manager-only via requests) - Always visible */}
+          <div className={`rounded-md px-3 py-2 text-[12px] ${Number(poll?.lockedPackets || 0) > 0 ? 'bg-violet-50 border border-violet-200' : 'bg-slate-50 border border-slate-200'}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageCircle className={`h-4 w-4 ${Number(poll?.lockedPackets || 0) > 0 ? 'text-violet-700' : 'text-slate-500'}`} />
+                <span className={`font-medium ${Number(poll?.lockedPackets || 0) > 0 ? 'text-violet-700' : 'text-slate-600'}`}>Packets (via Chat):</span>
+                <span className={`font-semibold ${Number(poll?.lockedPackets || 0) > 0 ? 'text-violet-900' : 'text-slate-600'}`}>{Number(poll?.lockedPackets || 0) === 0 ? 'None' : poll.lockedPackets}</span>
+              </div>
+              {Number(poll?.lockedPackets || 0) > 0 && (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 rounded text-rose-600 hover:text-rose-800 px-2 py-1 text-[11px] hover:bg-rose-100"
+                  onClick={() => setAskRemoveLockedPackets(true)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Remove
+                </button>
+              )}
+            </div>
+          </div>
+          <Confirm
+            open={askRemoveLockedPackets}
+            title="Remove locked packets?"
+            description={`This will remove ${poll?.lockedPackets || 0} locked packets. Users will need to resubmit requests to add them back.`}
+            onConfirm={async () => {
+              setAskRemoveLockedPackets(false);
+              try {
+                await updateDoc(doc(db, 'polls', poll.id), { lockedPackets: 0, orderUpdatedAt: Date.now() });
+              } catch (e) { console.error('Failed to remove locked packets', e); }
+            }}
+            onCancel={() => setAskRemoveLockedPackets(false)}
+          />
 
           {/* Singles */}
           <div>

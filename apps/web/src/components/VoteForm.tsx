@@ -6,9 +6,7 @@ import { Card } from './ui/Card';
 import { Button } from './ui/Button';
 import Segmented from './ui/Segmented';
 import Field from './ui/Field';
-import Select from './ui/Select'; // existing select used elsewhere (keep for future maybe)
 import DropdownSelect from './ui/DropdownSelect';
-import { useMemo } from 'react';
 import Confirm from './ui/Confirm';
 
 export const VoteForm: React.FC<{ pollId: string; shopId?: string }> = ({ pollId, shopId }) => {
@@ -57,13 +55,6 @@ export const VoteForm: React.FC<{ pollId: string; shopId?: string }> = ({ pollId
   const [askClear, setAskClear] = useState(false);
   const [paidInfo, setPaidInfo] = useState<{ amount:number; choice:string }|null>(null);
   const [askChange, setAskChange] = useState(false);
-  // local visual bars are derived from current choice only (no live poll counts needed here)
-  const bars = useMemo(() => ([
-    { key:'brought', label:'brought' },
-    { key:'shared', label:'shared' },
-    { key:'single', label:'single' },
-  ] as const), []);
-  const barColor = (k:string)=> k==='brought' ? 'bg-emerald-400' : k==='shared' ? 'bg-sky-400' : 'bg-violet-400';
   const priceFor = (c:'brought'|'shared'|'single', cat?:string|null, qty?:number|null) => {
     if (!shop) return 0;
     const targetCat = cat || pollDefaultCat || shop?.defaultCategory || (shop ? Object.keys(shop.menu||{})[0] : undefined);
@@ -143,26 +134,15 @@ export const VoteForm: React.FC<{ pollId: string; shopId?: string }> = ({ pollId
         value={choice}
         onChange={v=>setChoice(v as any)}
         options={[{value:'brought',label:'brought'},{value:'shared',label:'shared'},{value:'single',label:'single'}]}
-        className="w-full justify-between"
+        className="w-full justify-between gap-1 bg-slate-50 p-1.5"
+        itemClassName="flex-1"
+        inactiveClassName="text-slate-700 hover:bg-white"
+        activeByValue={{
+          brought: 'bg-emerald-500 text-white',
+          shared: 'bg-sky-500 text-white',
+          single: 'bg-violet-500 text-white',
+        }}
       />
-      {/* Visual, tappable bars for the options */}
-      <div className="space-y-2">
-        {bars.map(b => (
-          <button key={b.key}
-            onClick={()=> setChoice(b.key as any)}
-            className={`w-full text-left space-y-1 ${choice===b.key? '': ''}`}
-          >
-            <div className="flex items-center text-xs">
-              <span className="font-medium text-slate-700">{b.label}</span>
-              {choice===b.key && <span className="ml-2 inline-block rounded-full bg-slate-800 text-white text-[10px] px-2 py-0.5">selected</span>}
-            </div>
-            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
-              <div className={`h-full ${barColor(b.key as string)} transition-all`} style={{ width: `${choice===b.key ? 100 : 20}%` }} />
-            </div>
-          </button>
-        ))}
-      </div>
-
       {choice==='single' && (
         <div className="grid grid-cols-3 gap-3 items-end">
           <div className="col-span-2">

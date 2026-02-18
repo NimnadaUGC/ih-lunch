@@ -78,18 +78,19 @@ function addDays(base, delta) {
       }
     }
 
-    // Users (admin/manager/member)
+    // Users (admin/manager/user)
     const ensureUser = async (email, role, displayName) => {
       let u;
       try { u = await auth.getUserByEmail(email); } catch { u = await auth.createUser({ email, emailVerified: true, password: 'Password123!', displayName }); }
-      await auth.setCustomUserClaims(u.uid, { role });
-      await db.collection('users').doc(u.uid).set({ email, role, displayName, photoURL: '' }, { merge: true });
+      const normalizedRole = role === 'member' ? 'user' : role;
+      await auth.setCustomUserClaims(u.uid, { role: normalizedRole });
+      await db.collection('users').doc(u.uid).set({ email, role: normalizedRole, displayName, photoURL: '' }, { merge: true });
       return u.uid;
     };
 
     const adminUid = await ensureUser(ownerEmail, 'admin', 'Owner Admin');
     const managerUid = await ensureUser('manager@ideahub.lk', 'manager', 'Manager User');
-    const memberUid = await ensureUser('member@ideahub.lk', 'member', 'Member User');
+    const memberUid = await ensureUser('member@ideahub.lk', 'user', 'Member User');
 
     // Settings/global (include extended fields to mirror prod screenshots)
     const defaultShopId = 'mainShop';

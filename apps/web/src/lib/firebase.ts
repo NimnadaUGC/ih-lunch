@@ -60,15 +60,45 @@ try {
   }
 } catch { /* ignore */ }
 
-export async function initMessaging(registerHandler?: (payload: any)=>void) {
-  if (!(await isSupported())) return null;
+type InitMessagingOptions = {
+  requestPermission?: boolean;
+  registerHandler?: (payload: any) => void;
+};
+
+export async function initMessaging(options?: InitMessagingOptions) {
+  if (!(await isSupported())) {
+    return { token: null as string | null, permission: 'unsupported' as const };
+  }
   try {
+    const { requestPermission = false, registerHandler } = options || {};
     const messaging = getMessaging();
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') return null;
-    const vapid = import.meta.env.VITE_FIREBASE_VAPID_KEY;
-    const token = await getToken(messaging, vapid ? { vapidKey: vapid } : undefined);
     if (registerHandler) onMessage(messaging, registerHandler);
+
+    const currentPermission = typeof Notification === 'undefined' ? 'default' : Notification.permission;
+    if (currentPermission === 'denied') {
+      return { token: null as string | null, permission: 'denied' as const };
+    }
+    if (currentPermission === 'default' && !requestPermission) {
+      return { token: null as string | null, permission: 'default' as const };
+    }
+
+    const perm = currentPermission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (perm !== 'granted') {
+      return { token: null as string | null, permission: perm as 'default' | 'denied' };
+    }
+    const vapid = import.meta.env.VITE_FIREBASE_VAPID_KEY;
+    let swReg: ServiceWorkerRegistration | undefined = await navigator.serviceWorker.getRegistration('/sw.js');
+    if (!swReg && 'serviceWorker' in navigator) {
+      try {
+        swReg = await navigator.serviceWorker.register('/sw.js');
+      } catch {
+        swReg = undefined;
+      }
+    }
+    const token = await getToken(messaging, {
+      ...(vapid ? { vapidKey: vapid } : {}),
+      ...(swReg ? { serviceWorkerRegistration: swReg } : {}),
+    });
     // store token in user doc for notifications
     const u = auth.currentUser;
     if (u && token) {
@@ -79,9 +109,9 @@ export async function initMessaging(registerHandler?: (payload: any)=>void) {
         await setDoc(ref, { fcmTokens: [token] }, { merge: true });
       }
     }
-    return token;
+    return { token: token || null, permission: 'granted' as const };
   } catch {
-    return null;
+    return { token: null as string | null, permission: 'default' as const };
   }
 }
 const provider = new GoogleAuthProvider();

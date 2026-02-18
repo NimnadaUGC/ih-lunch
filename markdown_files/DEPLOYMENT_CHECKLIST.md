@@ -158,23 +158,19 @@ cPanel → SSL/TLS Status → Run AutoSSL
 
 ## ⚙️ Post-Deployment Setup
 
-### **1. Cloud Scheduler (Auto Open/Close Polls)**
+### **1. Scheduler Strategy (Use ONE automation source)**
 
-**Go to:** https://console.cloud.google.com/cloudscheduler?project=ideahub-lunch
+Use the in-functions scheduler (`nextActionsTick`) as the primary automation path.
 
-**Create Job: openPollDaily**
-- Frequency: `30 8 * * 1-5`
-- Timezone: `Asia/Colombo`
-- URL: `https://us-central1-ideahub-lunch.cloudfunctions.net/openPollForToday`
-- Method: `POST`
-- Header: `x-cron-secret: YOUR_SECRET`
+- ✅ Recommended: keep Firebase scheduled functions enabled (`nextActionsTick` / `schedulerTick` as compatibility fallback)
+- ❌ Avoid creating extra Cloud Scheduler jobs for `openPollForToday`, `closePoll`, `markEnRouteIfOrdered`, `markDeliveredIfEnRoute` at the same time
 
-**Create Job: closePollDaily**
-- Frequency: `30 11 * * 1-5`
-- Timezone: `Asia/Colombo`
-- URL: `https://us-central1-ideahub-lunch.cloudfunctions.net/closePoll`
-- Method: `POST`
-- Header: `x-cron-secret: YOUR_SECRET`
+If you need manual/ops triggering, use protected HTTP endpoints only on demand:
+
+- `nextActionsTickHttp`
+- `recomputeNextActionsHttp`
+
+All manual calls must include: `x-cron-secret: YOUR_SECRET`
 
 ---
 

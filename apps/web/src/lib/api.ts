@@ -1,7 +1,6 @@
-import { collection, doc, onSnapshot, query, setDoc, updateDoc, where, getDocs, getDoc, addDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, setDoc, where, getDocs, getDoc, addDoc, deleteDoc } from 'firebase/firestore';
 import { db, auth, functionsClient } from './firebase';
 import { httpsCallable } from 'firebase/functions';
-import { computeCalc } from './calc';
 
 export interface PollDoc { id: string; date: string; state: string; counts?: any; adequacyPeoplePerPacket?: number; }
 
@@ -63,13 +62,6 @@ export async function clearVote(pollId: string) {
   if (!auth.currentUser) throw new Error('not authed');
   const ref = doc(db, 'polls', pollId, 'votes', auth.currentUser.uid);
   await deleteDoc(ref);
-}
-
-export async function recomputeAndStore(poll: any) {
-  const counts = poll.counts || { brought:0, shared:0, single:0 };
-  const calc = computeCalc(counts.brought, counts.shared, counts.single, poll.adequacyPeoplePerPacket || 1.45);
-  const ref = doc(db, 'polls', poll.id);
-  await updateDoc(ref, { calc });
 }
 
 export function listenShop(shopId: string, callback: (shop: any | null) => void) {

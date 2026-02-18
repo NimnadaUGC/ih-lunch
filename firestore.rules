@@ -28,6 +28,21 @@ service cloud.firestore {
         // User can update anything except changing role value
         request.resource.data.role == resource.data.role
       ) || hasRole('admin');
+
+      match /notifications/{id} {
+        allow read: if isIdeahub() && (request.auth.uid == uid || hasRole('admin'));
+        allow create: if false;
+        allow update: if isIdeahub() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt', 'seenAt'])
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.eventType == resource.data.eventType
+          && request.resource.data.title == resource.data.title
+          && request.resource.data.body == resource.data.body
+          && request.resource.data.pollId == resource.data.pollId
+          && request.resource.data.pollDate == resource.data.pollDate
+          && request.resource.data.createdAtMs == resource.data.createdAtMs;
+        allow delete: if false;
+      }
     }
 
     match /settings/{doc} {
@@ -47,9 +62,11 @@ service cloud.firestore {
       allow read: if isIdeahub();
       allow write: if hasRole('manager') || hasRole('admin');
 
+      function pollDoc() { return get(/databases/$(database)/documents/polls/$(pollId)); }
+      function pollDelivered() { return pollDoc().data.state == 'delivered'; }
+
       match /votes/{uid} {
         allow read: if isIdeahub();
-  function pollDoc() { return get(/databases/$(database)/documents/polls/$(pollId)); }
   function pollStateOpen() { return pollDoc().data.state in ['open','closing_soon']; }
   function withinCloseTime() { return request.time.toMillis() < pollDoc().data.closeAt; }
   function paymentsLocked() { return ('paymentsFinalized' in pollDoc().data) && pollDoc().data.paymentsFinalized == true; }
@@ -65,6 +82,23 @@ service cloud.firestore {
         allow read: if isIdeahub();
         // Disallow modifications once payments are finalized to lock the day (frontend already hides buttons)
         allow create, update, delete: if (hasRole('manager') || hasRole('admin')) && !paymentsLocked();
+      }
+
+      match /activity_announcements/{id} {
+        allow read: if isIdeahub();
+        allow create, update, delete: if (hasRole('manager') || hasRole('admin')) && !pollDelivered();
+      }
+
+      match /activity_requests/{id} {
+        allow read: if isIdeahub();
+        allow create: if isIdeahub() && !pollDelivered();
+        allow update, delete: if (hasRole('manager') || hasRole('admin'));
+      }
+
+      match /activity_messages/{id} {
+        allow read: if isIdeahub();
+        allow create: if isIdeahub() && !pollDelivered();
+        allow update, delete: if (hasRole('manager') || hasRole('admin'));
       }
     }
 

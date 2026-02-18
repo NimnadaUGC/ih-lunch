@@ -36,13 +36,21 @@ export const App: React.FC = () => {
         <header className="px-4 py-3 flex items-center gap-3 sticky top-0 z-30 header-blur border-b border-slate-200/60">
           <AppIcon size="sm" className="shrink-0" />
           <div className="flex flex-col min-w-0">
-            <h1 className="text-lg font-semibold tracking-tight truncate">IdeaHub Lunch</h1>
+            <h1 className="text-lg font-semibold tracking-tight truncate flex items-baseline gap-1.5">
+              <span className="truncate">IdeaHub Lunch</span>
+              <sup className="shrink-0 rounded border border-slate-300 bg-slate-100 px-1 py-0 text-[9px] font-bold leading-none text-slate-700 align-top">v 2.0</sup>
+            </h1>
             {user && <p className="text-[11px] text-slate-500">{dateStr}</p>}
           </div>
           <div className="ml-auto flex gap-2">
             {user && (
-              <button onClick={() => window.location.reload()} className="px-2 py-1 rounded bg-indigo-600 text-white text-[11px] tap inline-flex items-center gap-1.5">
-                <RotateCw className="h-3.5 w-3.5" /> Refresh
+              <button
+                onClick={() => window.location.reload()}
+                className="px-2 py-1 rounded bg-indigo-600 text-white text-[11px] tap inline-flex items-center gap-0.5 sm:gap-1.5"
+                aria-label="Refresh"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Refresh</span>
               </button>
             )}
             {user && (

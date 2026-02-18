@@ -69,16 +69,330 @@ async function audit(entry: Record<string, any>) {
   } catch {/* ignore audit failures */}
 }
 
+type PollDocPick = {
+  id: string;
+  ref: FirebaseFirestore.DocumentReference;
+  data: any;
+};
+
+async function listPollsForDate(date: string): Promise<PollDocPick[]> {
+  const snap = await db.collection('polls').where('date', '==', date).get();
+  return snap.docs.map((docSnap) => ({ id: docSnap.id, ref: docSnap.ref, data: docSnap.data() }));
+}
+
+function sortPollsPrimaryFirst(polls: PollDocPick[]): PollDocPick[] {
+  return [...polls].sort((a, b) => {
+    const aQuick = !!a.data?.quick;
+    const bQuick = !!b.data?.quick;
+    if (aQuick !== bQuick) return aQuick ? 1 : -1;
+    const aOpenAt = Number(a.data?.openAt || 0);
+    const bOpenAt = Number(b.data?.openAt || 0);
+    if (aOpenAt !== bOpenAt) return bOpenAt - aOpenAt;
+    return b.id.localeCompare(a.id);
+  });
+}
+
+function pickPrimaryPoll(polls: PollDocPick[]): PollDocPick | null {
+  const filtered = polls.filter((p) => p.data?.state !== 'terminated');
+  return sortPollsPrimaryFirst(filtered)[0] || null;
+}
+
+function pickPollByStates(polls: PollDocPick[], states: string[]): PollDocPick | null {
+  const allowed = new Set(states);
+  const filtered = polls.filter((p) => p.data?.state !== 'terminated' && allowed.has(String(p.data?.state || '')));
+  return sortPollsPrimaryFirst(filtered)[0] || null;
+}
+
+type NotifyAudience = 'all' | 'voters' | 'non_voters' | 'manager_admin';
+
+type NotifyEventInput = {
+  eventType: string;
+  title: string;
+  body: string;
+  audience: NotifyAudience;
+  pollId?: string;
+  pollDate?: string;
+  by?: string;
+  dedupeKey?: string;
+  data?: Record<string, string>;
+};
+
+type TargetUser = {
+  uid: string;
+  role: string;
+  email: string;
+  tokens: string[];
+};
+
+function isIdeahubEmail(email?: string | null) {
+  const e = (email || '').toLowerCase();
+  return e.endsWith('@ideahub.lk') || e === OWNER_EMAIL;
+}
+
+async function loadTargetUsers(audience: NotifyAudience, pollId?: string): Promise<TargetUser[]> {
+  const usersSnap = await db.collection('users').get();
+  const users: TargetUser[] = [];
+  usersSnap.forEach((docSnap) => {
+    const d: any = docSnap.data() || {};
+    const email = String(d.email || '').toLowerCase();
+    if (!isIdeahubEmail(email)) return;
+    users.push({
+      uid: docSnap.id,
+      role: String(d.role || 'user'),
+      email,
+      tokens: Array.isArray(d.fcmTokens) ? d.fcmTokens.filter((t: any) => typeof t === 'string' && t.trim()) : [],
+    });
+  });
+
+  if (audience === 'all') return users;
+  if (audience === 'manager_admin') {
+    return users.filter((u) => u.role === 'manager' || u.role === 'admin' || u.email === OWNER_EMAIL);
+  }
+  if (!pollId) return [];
+
+  const votesSnap = await db.collection(`polls/${pollId}/votes`).get();
+  const voted = new Set<string>();
+  votesSnap.forEach((v) => voted.add(v.id));
+  if (audience === 'voters') return users.filter((u) => voted.has(u.uid));
+  return users.filter((u) => !voted.has(u.uid));
+}
+
+function chunk<T>(arr: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+async function writeInboxNotifications(users: TargetUser[], input: NotifyEventInput) {
+  if (!users.length) return;
+  const createdAtMs = Date.now();
+  const route = '/';
+  const batches = chunk(users, 350);
+  for (const group of batches) {
+    const batch = db.batch();
+    for (const user of group) {
+      const ref = db.collection(`users/${user.uid}/notifications`).doc();
+      batch.set(ref, {
+        userId: user.uid,
+        eventType: input.eventType,
+        title: input.title,
+        body: input.body,
+        pollId: input.pollId || null,
+        pollDate: input.pollDate || null,
+        route,
+        isRead: false,
+        createdAtMs,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  }
+}
+
+async function sendPushNotifications(users: TargetUser[], input: NotifyEventInput) {
+  const tokenOwner = new Map<string, string>();
+  const tokens: string[] = [];
+  for (const user of users) {
+    for (const token of user.tokens) {
+      if (!tokenOwner.has(token)) {
+        tokenOwner.set(token, user.uid);
+        tokens.push(token);
+      }
+    }
+  }
+  if (!tokens.length) return { success: 0, failure: 0 };
+
+  let success = 0;
+  let failure = 0;
+  const invalidByUser = new Map<string, string[]>();
+  const payloadData: Record<string, string> = {
+    eventType: input.eventType,
+    pollId: input.pollId || '',
+    ...input.data,
+  };
+
+  for (const tokenChunk of chunk(tokens, 500)) {
+    try {
+      const result = await getMessaging().sendEachForMulticast({
+        tokens: tokenChunk,
+        notification: { title: input.title, body: input.body },
+        webpush: {
+          fcmOptions: { link: '/' },
+          notification: {
+            title: input.title,
+            body: input.body,
+            icon: '/icons/icon-192.png',
+            badge: '/icons/icon-192.png',
+            data: { pollId: input.pollId || '', eventType: input.eventType },
+          },
+        },
+        data: payloadData,
+      });
+      success += result.successCount;
+      failure += result.failureCount;
+      result.responses.forEach((r, idx) => {
+        if (r.success) return;
+        const code = (r.error as any)?.code || '';
+        if (!code.includes('registration-token-not-registered') && !code.includes('invalid-argument')) return;
+        const token = tokenChunk[idx];
+        const uid = tokenOwner.get(token);
+        if (!uid) return;
+        const list = invalidByUser.get(uid) || [];
+        list.push(token);
+        invalidByUser.set(uid, list);
+      });
+    } catch {
+      failure += tokenChunk.length;
+    }
+  }
+
+  const cleanup: Promise<any>[] = [];
+  invalidByUser.forEach((tokensForUser, uid) => {
+    const unique = Array.from(new Set(tokensForUser));
+    const updates = unique.map((token) => db.doc(`users/${uid}`).update({ fcmTokens: FieldValue.arrayRemove(token) }));
+    cleanup.push(Promise.all(updates));
+  });
+  await Promise.all(cleanup);
+  return { success, failure };
+}
+
+async function wasAlreadyDispatched(dedupeKey: string): Promise<boolean> {
+  const hash = crypto.createHash('sha1').update(dedupeKey).digest('hex');
+  const ref = db.doc(`ops/notification_dispatch/${hash}`);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists) return true;
+    tx.set(ref, { dedupeKey, createdAt: FieldValue.serverTimestamp() }, { merge: true });
+    return false;
+  });
+}
+
+async function emitNotification(input: NotifyEventInput) {
+  const dedupe = input.dedupeKey || `${input.eventType}:${input.pollId || input.pollDate || 'global'}`;
+  if (await wasAlreadyDispatched(dedupe)) {
+    return { skipped: true, reason: 'duplicate' };
+  }
+  const users = await loadTargetUsers(input.audience, input.pollId);
+  await writeInboxNotifications(users, input);
+  const push = await sendPushNotifications(users, input);
+  await audit({
+    type: 'notification_dispatch',
+    eventType: input.eventType,
+    audience: input.audience,
+    pollId: input.pollId || null,
+    pollDate: input.pollDate || null,
+    recipients: users.length,
+    pushSuccess: push.success,
+    pushFailure: push.failure,
+    by: input.by || 'system',
+  });
+  return { skipped: false, recipients: users.length, ...push };
+}
+
+function currentColomboDateAndTime() {
+  const now = new Date();
+  const tz = 'Asia/Colombo';
+  const date = now.toLocaleDateString('en-CA', { timeZone: tz });
+  const hh = now.toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false });
+  return { now, date, hhmm: hh };
+}
+
+function toValidTime(value: any): string | null {
+  if (typeof value !== 'string') return null;
+  const t = value.trim();
+  return /^([01]\d|2[0-3]):([0-5]\d)$/.test(t) ? t : null;
+}
+
+async function processScheduledReminders() {
+  const { date, hhmm } = currentColomboDateAndTime();
+  const settingsSnap = await db.doc('settings/global').get();
+  if (!settingsSnap.exists) return;
+  const settings: any = settingsSnap.data() || {};
+  const poll = pickPrimaryPoll(await listPollsForDate(date));
+  if (!poll || poll.data?.state === 'terminated' || poll.data?.state === 'delivered') return;
+
+  const flagsRef = db.doc(`ops/notification_flags/${date}`);
+  const flagsSnap = await flagsRef.get();
+  const sentMap: Record<string, boolean> = (flagsSnap.exists ? ((flagsSnap.data() as any).sentMap || {}) : {}) as Record<string, boolean>;
+
+  const voteTimes = Array.isArray(settings.pollReminderTimes) ? settings.pollReminderTimes.map(toValidTime).filter(Boolean) as string[] : [];
+  const managerFirst = toValidTime(settings.managerFirstReminderTime);
+  const managerFinal = toValidTime(settings.managerFinalReminderTime);
+  const pendingWrites: Record<string, any> = {};
+
+  if (voteTimes.includes(hhmm)) {
+    const key = `vote:${hhmm}`;
+    if (!sentMap[key] && (poll.data?.state === 'open' || poll.data?.state === 'closing_soon')) {
+      await emitNotification({
+        eventType: 'vote_reminder',
+        title: 'Lunch Vote Reminder',
+        body: 'Please submit your lunch vote.',
+        audience: 'non_voters',
+        pollId: poll.id,
+        pollDate: date,
+        dedupeKey: `vote_reminder:${date}:${hhmm}:${poll.id}`,
+      });
+      pendingWrites[`sentMap.${key}`] = true;
+      pendingWrites[`sentAt.${key}`] = FieldValue.serverTimestamp();
+    }
+  }
+
+  const needsOrder = !['ordered', 'en_route', 'delivered', 'terminated'].includes(String(poll.data?.state || ''));
+  if (needsOrder && managerFirst === hhmm) {
+    const key = `manager_first:${hhmm}`;
+    if (!sentMap[key]) {
+      await emitNotification({
+        eventType: 'manager_reminder',
+        title: 'Manager Reminder',
+        body: 'Please place the lunch order.',
+        audience: 'manager_admin',
+        pollId: poll.id,
+        pollDate: date,
+        dedupeKey: `manager_reminder:${date}:${hhmm}:${poll.id}`,
+      });
+      pendingWrites[`sentMap.${key}`] = true;
+      pendingWrites[`sentAt.${key}`] = FieldValue.serverTimestamp();
+    }
+  }
+
+  if (needsOrder && managerFinal === hhmm) {
+    const key = `manager_final:${hhmm}`;
+    if (!sentMap[key]) {
+      await emitNotification({
+        eventType: 'manager_final_reminder',
+        title: 'Final Manager Reminder',
+        body: 'Order is still pending. Please update status now.',
+        audience: 'manager_admin',
+        pollId: poll.id,
+        pollDate: date,
+        dedupeKey: `manager_final_reminder:${date}:${hhmm}:${poll.id}`,
+      });
+      pendingWrites[`sentMap.${key}`] = true;
+      pendingWrites[`sentAt.${key}`] = FieldValue.serverTimestamp();
+    }
+  }
+
+  if (Object.keys(pendingWrites).length) {
+    await flagsRef.set({
+      date,
+      updatedAt: FieldValue.serverTimestamp(),
+      ...pendingWrites,
+    }, { merge: true });
+  }
+}
+
 // Helper to set custom claims on first sign-in (simplified; production would secure via allowlist)
 export const authOnCreate = functions.region('us-central1').auth.user().onCreate(async (user: functions.auth.UserRecord) => {
   const email = user.email || '';
-  if (!email.endsWith('@ideahub.lk')) {
+  const normalizedEmail = email.toLowerCase();
+  const isOwner = normalizedEmail === OWNER_EMAIL;
+  if (!email.endsWith('@ideahub.lk') && !isOwner) {
     // disable account if outside domain
     await adminAuth.updateUser(user.uid, { disabled: true });
     return;
   }
   // Promote designated owner automatically
-  const baseRole = email.toLowerCase() === OWNER_EMAIL ? 'admin' : 'user';
+  const baseRole = isOwner ? 'admin' : 'user';
   await adminAuth.setCustomUserClaims(user.uid, { role: baseRole });
   await db.doc(`users/${user.uid}`).set({
     email,
@@ -101,8 +415,9 @@ export const openPollForToday = functions.region('us-central1').https.onRequest(
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-CA', { timeZone: tz }); // YYYY-MM-DD
   const pollsCol = db.collection('polls');
-  const existing = await pollsCol.where('date','==', dateStr).limit(1).get();
-  if (!existing.empty) { res.json({ status:'exists', id: existing.docs[0].id }); return; }
+  const todaysPolls = await listPollsForDate(dateStr);
+  const existing = pickPrimaryPoll(todaysPolls);
+  if (existing) { res.json({ status:'exists', id: existing.id }); return; }
   const settingsSnap = await db.doc('settings/global').get();
   if (!settingsSnap.exists) { res.status(500).json({ error: 'missing settings/global'}); return; }
   const settings = settingsSnap.data() as any;
@@ -260,10 +575,11 @@ async function runSchedulerTick() {
   const deliveredAt = new Date(baseStr + ' ' + autoDeliveredTime + ':00 GMT+0530').getTime();
 
   const pollsCol = db.collection('polls');
-  const existing = await pollsCol.where('date','==', dateStr).limit(1).get();
-  const hasPoll = !existing.empty;
-  const pollRef = hasPoll ? existing.docs[0].ref : null;
-  const poll = hasPoll ? existing.docs[0].data() as any : null;
+  const todaysPolls = await listPollsForDate(dateStr);
+  const selected = pickPrimaryPoll(todaysPolls);
+  const hasPoll = !!selected;
+  const pollRef = hasPoll ? selected!.ref : null;
+  const poll = hasPoll ? selected!.data as any : null;
 
   // Auto-open if time reached and no poll exists
   if (!hasPoll && nowTs >= openAt && nowTs < closeAt) {
@@ -285,34 +601,46 @@ async function runSchedulerTick() {
 
   // Respect manual overrides: don't reopen or change post-order states beyond the intended flow
   const state: string = poll.state;
+  const pollCloseAt = Number(poll.closeAt || 0) || closeAt;
+  const pollClosingSoonAt = pollCloseAt - 5 * 60 * 1000;
+  const effectiveEnRouteAt = Math.max(enRouteAt, pollCloseAt);
+  const effectiveDeliveredAt = Math.max(deliveredAt, effectiveEnRouteAt);
 
   // Mark closing soon
-  if ((state === 'open') && nowTs >= closingSoonAt && nowTs < closeAt) {
+  if ((state === 'open') && nowTs >= pollClosingSoonAt && nowTs < pollCloseAt) {
     await pollRef!.update({ state: 'closing_soon' });
     await audit({ type: 'poll_mark_closing_soon', pollId: pollRef!.id });
     return;
   }
 
   // Auto-close at close time if still open/closing_soon
-  if ((state === 'open' || state === 'closing_soon') && nowTs >= closeAt) {
-    await pollRef!.update({ state: 'closed' });
-    await audit({ type: 'poll_closed_auto', pollId: pollRef!.id });
-    return;
+  // BUT: if poll was recently extended, skip auto-close (give extension time to propagate)
+  if ((state === 'open' || state === 'closing_soon') && nowTs >= pollCloseAt) {
+    const extendedAt = Number(poll.extendedAt || 0);
+    const timeSinceExtension = nowTs - extendedAt;
+    // If extended within last 10 seconds, skip this closure attempt (extension still propagating)
+    if (timeSinceExtension > 10000 || extendedAt === 0) {
+      await pollRef!.update({ state: 'closed' });
+      await audit({ type: 'poll_closed_auto', pollId: pollRef!.id });
+      return;
+    }
   }
 
   // Auto-mark En Route ONLY if manager set Ordered and time reached
-  if (state === 'ordered' && nowTs >= enRouteAt && nowTs < deliveredAt) {
+  if (state === 'ordered' && nowTs >= effectiveEnRouteAt && nowTs < effectiveDeliveredAt) {
     await pollRef!.update({ state: 'en_route', enRouteAt: nowTs });
     await audit({ type: 'poll_en_route_auto', pollId: pollRef!.id });
     return;
   }
 
   // Auto-mark Delivered ONLY if already En Route and time reached
-  if (state === 'en_route' && nowTs >= deliveredAt) {
+  if (state === 'en_route' && nowTs >= effectiveDeliveredAt) {
     await pollRef!.update({ state: 'delivered', deliveredAt: nowTs });
     await audit({ type: 'poll_delivered_auto', pollId: pollRef!.id });
     return;
   }
+
+  await processScheduledReminders();
 }
 
 export const schedulerTick = functions
@@ -387,7 +715,10 @@ export const onVoteWrite = functions.region('us-central1').firestore.document('p
       single: Math.max(0, (counts.single || 0) + diff.single)
     };
     const calc = calcFromCounts(newCounts.brought, newCounts.shared, newCounts.single, poll.adequacyPeoplePerPacket || 1.45);
-    tx.update(pollRef, { counts: newCounts, calc });
+    // PRESERVE locked packets and manual adjustments made by manager
+    const lockedPackets = Number(poll.lockedPackets || 0);
+    const appliedSharedPackets = Number(poll?.calc?.appliedSharedPackets || 0);
+    tx.update(pollRef, { counts: newCounts, calc: { ...calc, appliedSharedPackets }, lockedPackets });
   });
 });
 
@@ -395,12 +726,13 @@ export const closePoll = functions.region('us-central1').https.onRequest(withCor
   const secret = req.get('x-cron-secret');
   if (!CRON_SECRET || secret !== CRON_SECRET) { res.status(401).send('unauthorized'); return; }
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });
-  const polls = await db.collection('polls').where('date','==', today).limit(1).get();
-  if (polls.empty) { res.json({ status:'no_poll'}); return; }
-  const ref = polls.docs[0].ref;
+  const todayPolls = await listPollsForDate(today);
+  const target = pickPollByStates(todayPolls, ['open', 'closing_soon']);
+  if (!target) { res.json({ status:'no_poll'}); return; }
+  const ref = target.ref;
   await ref.update({ state: 'closed' });
-  await audit({ type: 'poll_closed', pollId: ref.id });
-  res.json({ status:'closed', id: ref.id });
+  await audit({ type: 'poll_closed', pollId: target.id });
+  res.json({ status:'closed', id: target.id });
 }));
 
 // Scheduled (HTTP+Scheduler) function to mark poll as closing soon ~15 min before closeAt and send reminder
@@ -408,15 +740,15 @@ export const markClosingSoon = functions.region('us-central1').https.onRequest(w
   const secret = req.get('x-cron-secret');
   if (!CRON_SECRET || secret !== CRON_SECRET) { res.status(401).send('unauthorized'); return; }
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });
-  const polls = await db.collection('polls').where('date','==', today).limit(1).get();
-  if (polls.empty) { res.json({ status:'no_poll'}); return; }
-  const snap = polls.docs[0];
-  const poll: any = snap.data();
+  const todayPolls = await listPollsForDate(today);
+  const snap = pickPollByStates(todayPolls, ['open']);
+  if (!snap) { res.json({ status:'no_poll'}); return; }
+  const poll: any = snap.data;
   if (poll.state !== 'open') { res.json({ status:'not_open' }); return; }
   const now = Date.now();
   if (poll.closeAt && poll.closeAt - now < 5 * 60 * 1000) { // within 5 mins => mark closing_soon
     await snap.ref.update({ state: 'closing_soon' });
-  await audit({ type: 'poll_state', state: 'closing_soon', pollId: snap.id });
+    await audit({ type: 'poll_state', state: 'closing_soon', pollId: snap.id });
     // Send a topic notification (all tokens subscribed client side manually later or via admin panel)
     try {
       await getMessaging().send({ topic: 'lunch', notification: { title: 'Lunch Poll Closing Soon', body: 'Submit or adjust your vote now.' }, data: { type: 'closing_soon', pollId: snap.id } });
@@ -432,10 +764,10 @@ export const markEnRouteIfOrdered = functions.region('us-central1').https.onRequ
   const secret = req.get('x-cron-secret');
   if (!CRON_SECRET || secret !== CRON_SECRET) { res.status(401).send('unauthorized'); return; }
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });
-  const polls = await db.collection('polls').where('date','==', today).limit(1).get();
-  if (polls.empty) { res.json({ status:'no_poll'}); return; }
-  const snap = polls.docs[0];
-  const poll: any = snap.data();
+  const todayPolls = await listPollsForDate(today);
+  const snap = pickPollByStates(todayPolls, ['ordered']);
+  if (!snap) { res.json({ status:'no_poll'}); return; }
+  const poll: any = snap.data;
   if (poll.state !== 'ordered') { res.json({ status:'skipped', reason: 'state_not_ordered' }); return; }
   await snap.ref.update({ state: 'en_route', enRouteAt: Date.now() });
   await audit({ type: 'poll_en_route_http', pollId: snap.id });
@@ -447,10 +779,10 @@ export const markDeliveredIfEnRoute = functions.region('us-central1').https.onRe
   const secret = req.get('x-cron-secret');
   if (!CRON_SECRET || secret !== CRON_SECRET) { res.status(401).send('unauthorized'); return; }
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });
-  const polls = await db.collection('polls').where('date','==', today).limit(1).get();
-  if (polls.empty) { res.json({ status:'no_poll'}); return; }
-  const snap = polls.docs[0];
-  const poll: any = snap.data();
+  const todayPolls = await listPollsForDate(today);
+  const snap = pickPollByStates(todayPolls, ['en_route']);
+  if (!snap) { res.json({ status:'no_poll'}); return; }
+  const poll: any = snap.data;
   if (poll.state !== 'en_route') { res.json({ status:'skipped', reason: 'state_not_en_route' }); return; }
   await snap.ref.update({ state: 'delivered', deliveredAt: Date.now() });
   await audit({ type: 'poll_delivered_http', pollId: snap.id });
@@ -469,8 +801,24 @@ export const extendPollClose = functions.region('us-central1').https.onCall(asyn
   const now = Date.now();
   const cur = (snap.data() as any).closeAt || now;
   const newClose = cur > now ? (cur + mins*60*1000) : (now + mins*60*1000);
-  await ref.update({ closeAt: newClose, state: 'open' });
+  await ref.update({ 
+    closeAt: newClose, 
+    state: 'open',
+    extendedAt: now  // Flag so scheduler knows not to auto-close too soon
+  });
   await audit({ type: 'poll_extended', pollId, minutes: mins, by: context.auth?.uid || 'unknown' });
+  const pollAfter = await ref.get();
+  const pollData: any = pollAfter.exists ? pollAfter.data() : {};
+  await emitNotification({
+    eventType: 'poll_extended',
+    title: 'Poll Extended',
+    body: `Lunch poll was extended by ${mins} minute(s).`,
+    audience: 'all',
+    pollId,
+    pollDate: String(pollData?.date || ''),
+    by: context.auth?.uid || 'unknown',
+    dedupeKey: `poll_extended:${pollId}:${newClose}`,
+  });
   return { status:'ok', closeAt: newClose };
 });
 
@@ -692,7 +1040,23 @@ export const createForceCollection = functions.region('us-central1').https.onCal
 });
 
 
-// Trigger: send push notification when poll state advances to ordered/en_route/delivered
+// Trigger: notify all users when a poll starts
+export const onPollCreate = functions.region('us-central1').firestore.document('polls/{pollId}').onCreate(async (snap, context) => {
+  const poll: any = snap.data() || {};
+  if (poll.state !== 'open') return;
+  await emitNotification({
+    eventType: 'poll_started',
+    title: 'Lunch Poll Started',
+    body: 'Today\'s lunch poll is now open. Submit your vote.',
+    audience: 'all',
+    pollId: context.params.pollId,
+    pollDate: String(poll.date || ''),
+    dedupeKey: `poll_started:${context.params.pollId}`,
+  });
+  await audit({ type: 'poll_started_notify', pollId: context.params.pollId });
+});
+
+// Trigger: notify users when poll state changes
 export const onPollUpdate = functions.region('us-central1').firestore.document('polls/{pollId}').onUpdate(async (change, context) => {
   const before:any = change.before.data();
   const after:any = change.after.data();
@@ -700,15 +1064,58 @@ export const onPollUpdate = functions.region('us-central1').firestore.document('
   const stateChanged = before.state !== after.state;
   if (stateChanged) {
     const state = after.state;
-    let title: string | null = null;
-    let body = '';
-    if (state === 'ordered') { title='Lunch Ordered'; body='The lunch order has been placed.'; }
-    else if (state === 'en_route') { title='Lunch On The Way'; body='Lunch is en route.'; }
-    else if (state === 'delivered') { title='Lunch Delivered'; body='Lunch has arrived.'; }
-    if (title) {
-      try {
-        await getMessaging().send({ topic: 'lunch', notification: { title, body }, data: { type:'poll_state', state, pollId: context.params.pollId } });
-      } catch {/* ignore push errors */}
+    const pollId = context.params.pollId;
+    const pollDate = String(after.date || '');
+    if (state === 'closed') {
+      await emitNotification({
+        eventType: 'poll_closed',
+        title: 'Lunch Poll Closed',
+        body: 'Voting is closed for today.',
+        audience: 'all',
+        pollId,
+        pollDate,
+        dedupeKey: `poll_closed:${pollId}`,
+      });
+    } else if (state === 'ordered') {
+      await emitNotification({
+        eventType: 'poll_ordered',
+        title: 'Lunch Ordered',
+        body: 'The lunch order has been placed.',
+        audience: 'all',
+        pollId,
+        pollDate,
+        dedupeKey: `poll_ordered:${pollId}`,
+      });
+    } else if (state === 'en_route') {
+      await emitNotification({
+        eventType: 'poll_en_route',
+        title: 'Lunch On The Way',
+        body: 'Lunch is en route.',
+        audience: 'all',
+        pollId,
+        pollDate,
+        dedupeKey: `poll_en_route:${pollId}`,
+      });
+    } else if (state === 'delivered') {
+      await emitNotification({
+        eventType: 'poll_delivered',
+        title: 'Lunch Delivered',
+        body: 'Lunch has arrived.',
+        audience: 'voters',
+        pollId,
+        pollDate,
+        dedupeKey: `poll_delivered:${pollId}`,
+      });
+    } else if (state === 'terminated') {
+      await emitNotification({
+        eventType: 'poll_terminated',
+        title: 'Poll Terminated',
+        body: 'Current poll has been terminated by management.',
+        audience: 'manager_admin',
+        pollId,
+        pollDate,
+        dedupeKey: `poll_terminated:${pollId}`,
+      });
     }
     await audit({ type: 'poll_state', pollId: context.params.pollId, state });
   }
@@ -733,27 +1140,20 @@ export const subscribeLunchTopic = functions.region('us-central1').https.onCall(
 // Callable: send reminder to users who haven't voted yet (manager/admin only)
 export const remindNonVoters = functions.region('us-central1').https.onCall(async (data, context) => {
   assertManagerOrAdmin(context);
-  const today = new Date().toISOString().slice(0,10);
-  const pollSnap = await db.collection('polls').where('date','==', today).limit(1).get();
-  if (pollSnap.empty) return { status:'no_poll' };
-  const pollId = pollSnap.docs[0].id;
-  const votesSnap = await db.collection(`polls/${pollId}/votes`).get();
-  const voted = new Set<string>(); votesSnap.forEach(v => voted.add(v.id));
-  const usersSnap = await db.collection('users').get();
-  const targetTokens: string[] = [];
-  usersSnap.forEach(u => {
-    const data:any = u.data();
-    if (!data.email?.endsWith('@ideahub.lk')) return;
-    if (!voted.has(u.id) && Array.isArray(data.fcmTokens)) targetTokens.push(...data.fcmTokens);
+  const { date } = currentColomboDateAndTime();
+  const poll = pickPrimaryPoll(await listPollsForDate(date));
+  if (!poll) return { status:'no_poll' };
+  const result = await emitNotification({
+    eventType: 'manager_remind_non_voters',
+    title: 'Lunch Vote Reminder',
+    body: 'Please submit your lunch vote soon.',
+    audience: 'non_voters',
+    pollId: poll.id,
+    pollDate: date,
+    by: context.auth?.uid || 'unknown',
+    dedupeKey: `manual_non_voter_reminder:${poll.id}:${Date.now()}`,
   });
-  if (!targetTokens.length) { await audit({ type:'reminder', status:'none_to_notify', by: context.auth?.uid || 'unknown' }); return { status:'none_to_notify' }; }
-  // chunk tokens (FCM limit per sendToDevice call ~500, here we just broadcast individually for simplicity)
-  const unique = Array.from(new Set(targetTokens)).slice(0,500);
-  try {
-  await getMessaging().sendEachForMulticast({ tokens: unique, notification: { title:'Lunch Vote Reminder', body:'Please submit your lunch vote soon.' }, data: { type:'reminder' } });
-  } catch {/* ignore */}
-  await audit({ type:'reminder', status:'sent', count: unique.length, by: context.auth?.uid || 'unknown' });
-  return { status:'sent', count: unique.length };
+  return { status: result.skipped ? 'skipped' : 'sent', count: (result as any).recipients || 0 };
 });
 
 // Callable: ensureOwnerAdmin - if the caller email matches owner and lacks admin claim, set it.
@@ -1024,16 +1424,17 @@ async function performDueNextActions() {
   const data = (snap.data() || {}) as NextActionsDoc;
   const now = Date.now();
   const ensurePoll = async (): Promise<{ id: string; state: string; ref: FirebaseFirestore.DocumentReference; data: any } | null> => {
-    const polls = await db.collection('polls').where('date', '==', data.date).limit(1).get();
-    if (polls.empty) return null;
-    const d = polls.docs[0];
-    return { id: d.id, state: (d.data() as any).state, ref: d.ref, data: d.data() };
+    const polls = await listPollsForDate(data.date);
+    const d = pickPrimaryPoll(polls);
+    if (!d) return null;
+    return { id: d.id, state: (d.data as any).state, ref: d.ref, data: d.data };
   };
   let changed = false;
   // Open
   if (!data.doneOpen && (data.nextOpenAt ?? Infinity) <= now) {
-    const polls = await db.collection('polls').where('date', '==', data.date).limit(1).get();
-    if (polls.empty) {
+    const polls = await listPollsForDate(data.date);
+    const existingPrimary = pickPrimaryPoll(polls);
+    if (!existingPrimary) {
       const settingsSnap = await db.doc('settings/global').get();
       const settings: any = settingsSnap.exists ? settingsSnap.data() : {};
       const refPoll = await db.collection('polls').add({
@@ -1050,7 +1451,7 @@ async function performDueNextActions() {
       await ref.set({ doneOpen: true, pollId: refPoll.id }, { merge: true });
       changed = true;
     } else {
-      await ref.set({ doneOpen: true, pollId: polls.docs[0].id }, { merge: true });
+      await ref.set({ doneOpen: true, pollId: existingPrimary.id }, { merge: true });
       changed = true;
     }
   }
@@ -1098,6 +1499,7 @@ async function performDueNextActions() {
   if (changed || now > Math.max(data.nextCloseAt || 0, data.nextDeliveredAt || 0)) {
     await recomputeAndStoreNextActions();
   }
+  await processScheduledReminders();
 }
 
 export const nextActionsTick = functions

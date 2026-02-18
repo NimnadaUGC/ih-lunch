@@ -117,6 +117,12 @@ export const LedgerPage: React.FC = () => {
         />
       </div>
 
+      {fallbackFilterMode && typeFilter !== 'all' && (
+        <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+          Running in fallback filter mode (missing Firestore composite index for this filter). Results are partial and pagination is disabled until the index is created.
+        </div>
+      )}
+
       {loading && <p className="text-sm">Loading…</p>}
       {!loading && entries.length===0 && <p className="text-sm text-slate-600">No entries.</p>}
 

@@ -150,7 +150,9 @@ export const PaymentsPanel: React.FC<{ pollId:string; shopId?:string }> = ({ pol
     const defCat = (poll?.defaultCategory) || shop?.defaultCategory || (shop ? Object.keys(shop.menu||{})[0] : null);
     let cost = 0;
     const sharedPackets = (poll?.calc?.appliedSharedPackets) ?? (poll?.calc?.P_shared) ?? 0;
-    if (defCat) cost += (shop.menu?.[defCat]?.price || 0) * sharedPackets;
+    const lockedPackets = poll?.lockedPackets ?? 0;
+    const totalShared = sharedPackets + lockedPackets;
+    if (defCat) cost += (shop.menu?.[defCat]?.price || 0) * totalShared;
     Object.entries(singlesByCat).forEach(([c,n]) => { cost += (shop.menu?.[c]?.price || 0) * n; });
     return cost;
   }, [shop, poll, singlesByCat]);
